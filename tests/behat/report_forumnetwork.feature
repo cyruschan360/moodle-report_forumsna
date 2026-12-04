@@ -1,0 +1,117 @@
+@report @report_forumnetwork
+Feature: Forum interaction network report
+  In order to find students who are isolated in course discussions
+  As a teacher
+  I need to see who replies to whom in the forums
+
+  Background:
+    Given the following "courses" exist:
+      | fullname | shortname | groupmode | startdate            | enddate              |
+      | Course 1 | C1        | 1         | ##4 weeks ago##      | ##+1 week##         |
+    And the following "users" exist:
+      | username | firstname | lastname  |
+      | teacher1 | Tia       | Teacher   |
+      | teacher2 | Tom       | Assistant |
+      | student1 | Ada       | Adams     |
+      | student2 | Bea       | Brown     |
+      | student3 | Cy        | Clark     |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | teacher1 | C1     | editingteacher |
+      | teacher2 | C1     | teacher        |
+      | student1 | C1     | student        |
+      | student2 | C1     | student        |
+      | student3 | C1     | student        |
+    And the following "groups" exist:
+      | name       | course | idnumber |
+      | Tutorial A | C1     | GA       |
+      | Tutorial B | C1     | GB       |
+    And the following "group members" exist:
+      | user     | group |
+      | teacher2 | GA    |
+      | student1 | GA    |
+      | student2 | GB    |
+      | student3 | GB    |
+    And the following "activities" exist:
+      | activity | name              | course | idnumber | groupmode |
+      | forum    | Weekly discussion | C1     | forum1   | 0         |
+      | forum    | Group work        | C1     | forum2   | 1         |
+    And the following "mod_forum > discussions" exist:
+      | user     | forum  | name   | message        |
+      | teacher1 | forum1 | Week 1 | Introduce you. |
+    And the following "mod_forum > discussions" exist:
+      | user     | forum  | name         | message        | group |
+      | teacher1 | forum2 | Group B task | Plan the task. | GB    |
+    And the following "mod_forum > posts" exist:
+      | user     | parentsubject | subject     | message      | created          |
+      | student1 | Week 1        | Ada answer  | Hello all.   | ##3 weeks ago##  |
+      | student3 | Group B task  | Cy answer   | Shall we?    | ##2 weeks ago##  |
+      | student2 | Ada answer    | Bea answer  | Hi Ada.      | ##now##          |
+
+  Scenario: A teacher sees the network figures and the table
+    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    Then I should see "Forum interaction network"
+    And I should see "3" in the "[data-region='kpi-connections']" "css_element"
+    And I should see "50%" in the "[data-region='kpi-density']" "css_element"
+    And I should see "3" in the "[data-region='kpi-flagged']" "css_element"
+    And I should see "Tutorial A" in the "Ada Adams" "table_row"
+    And I should see "Tutorial B" in the "Cy Clark" "table_row"
+
+  Scenario: A teacher finds the report in the course reports
+    Given I am on the "Course 1" course page logged in as "teacher1"
+    When I navigate to "Reports" in current page administration
+    And I click on "Forum interaction network" "link"
+    Then I should see "3" in the "[data-region='kpi-connections']" "css_element"
+
+  Scenario: Users without permission to view the report do not get a link to it
+    Given the following "permission overrides" exist:
+      | capability               | permission | role           | contextlevel | reference |
+      | report/forumnetwork:view | Prohibit   | editingteacher | Course       | C1        |
+    When I am on the "Course 1" course page logged in as "teacher1"
+    And I navigate to "Reports" in current page administration
+    Then "Forum interaction network" "link" should not exist
+
+  Scenario: Separate groups limit what a teacher without access to all groups sees
+    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher2"
+    Then I should see "1" in the "[data-region='kpi-connections']" "css_element"
+    And I should see "Ada Adams" in the "table.rfn-table" "css_element"
+    And I should not see "Bea Brown"
+    And I should not see "Cy Clark"
+
+  Scenario: A single forum can be selected
+    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    When I select "Group work" from the "Forum" singleselect
+    Then I should see "1" in the "[data-region='kpi-connections']" "css_element"
+
+  Scenario: Flags use connections only when activity data is not available
+    Given the following config values are set as admin:
+      | enabled_stores      |   | tool_log            |
+      | connectionthreshold | 1 | report_forumnetwork |
+    When I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    Then I should see "Activity data is not available"
+    And I should see "2" in the "[data-region='kpi-flagged']" "css_element"
+
+  Scenario: Administrators can hide the credit link
+    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    And I should see "Gigantic Work"
+    When the following config values are set as admin:
+      | showcredit | 0 | report_forumnetwork |
+    And I reload the page
+    Then I should not see "Gigantic Work"
+
+  @javascript
+  Scenario: Moving the week slider and selecting a student update the report
+    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    And the forum network diagram is ready
+    Then I should see "3" in the "[data-region='kpi-connections']" "css_element"
+    When I set the forum network week to "2"
+    Then I should see "1" in the "[data-region='kpi-connections']" "css_element"
+    And I should see "week 2" in the "[data-region='week-label']" "css_element"
+    When I set the forum network week to "3"
+    Then I should see "2" in the "[data-region='kpi-connections']" "css_element"
+    When I click on "Show as table" "text"
+    And I click on "Ada Adams" "button"
+    Then I should see "Peers connected" in the "[data-region='detail']" "css_element"
+    And I should see "Ada Adams" in the "[data-region='detail']" "css_element"
+    When I click on "Colour by tutorial group" "checkbox"
+    Then the field "Colour by tutorial group" matches value "0"

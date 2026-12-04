@@ -1,0 +1,680 @@
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Forum interaction network report: week slider, play, colour toggle, KPIs,
+ * detail card, accessible table and keyboard navigation.
+ *
+ * @module     report_forumnetwork/network
+ * @copyright  2026 Gigantic Work <https://gigantic.work/>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import {getStrings} from 'core/str';
+import Templates from 'core/templates';
+import Notification from 'core/notification';
+import NetworkGraph from 'report_forumnetwork/graph';
+import {computeLayout} from 'report_forumnetwork/layout';
+import {allEdges, computeStats, formatDensity} from 'report_forumnetwork/stats';
+
+/** @type {number} Milliseconds per week when playing. */
+const PLAY_INTERVAL = 700;
+
+/**
+ * Strings are fetched once with placeholder tokens, then filled in synchronously.
+ *
+ * @type {Array<{key: string, param?: (string|Object)}>}
+ */
+const STRING_KEYS = [
+    {key: 'weekn', param: '[[week]]'},
+    {key: 'weekvaluetext', param: {week: '[[week]]', date: '[[date]]'}},
+    {key: 'graphlabel', param: {week: '[[week]]', flagged: '[[flagged]]'}},
+    {key: 'liveweek', param: {week: '[[week]]', connections: '[[connections]]', flagged: '[[flagged]]'}},
+    {key: 'livefocus', param: {name: '[[name]]', group: '[[group]]', degree: '[[degree]]', recent: '[[recent]]',
+        window: '[[window]]'}},
+    {key: 'livefocusflagged', param: {name: '[[name]]', group: '[[group]]', degree: '[[degree]]', recent: '[[recent]]',
+        window: '[[window]]'}},
+    {key: 'tablecaption', param: '[[week]]'},
+    {key: 'checkin'},
+    {key: 'tutor'},
+    {key: 'nogroup'},
+    {key: 'repliesposted'},
+    {key: 'repliesreceived'},
+    {key: 'peersconnected'},
+    {key: 'activedaysto', param: '[[week]]'},
+    {key: 'sparkbar', param: {week: '[[week]]', days: '[[days]]'}},
+    {key: 'sparkcaption'},
+    {key: 'sparkrange', param: {from: '[[from]]', to: '[[to]]'}},
+    {key: 'play'},
+    {key: 'pause'},
+];
+
+/**
+ * Fills [[token]] placeholders in a string.
+ *
+ * @param {string} text String with placeholders.
+ * @param {Object} values Values by token name.
+ * @returns {string}
+ */
+const fill = (text, values = {}) => text.replace(/\[\[(\w+)\]\]/g, (match, name) =>
+    (Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match));
+
+/**
+ * Loads the strings the report needs.
+ *
+ * @returns {Promise<Object>} Strings by key, plus decsep.
+ */
+const loadStrings = async() => {
+    const requests = STRING_KEYS.map(({key, param}) => ({key, component: 'report_forumnetwork', param}));
+    requests.push({key: 'decsep', component: 'langconfig'});
+    const values = await getStrings(requests);
+    const strings = {};
+    STRING_KEYS.forEach(({key}, i) => {
+        strings[key] = values[i];
+    });
+    strings.decsep = values[values.length - 1];
+    return strings;
+};
+
+/**
+ * One report instance on the page.
+ */
+class Report {
+    /**
+     * Constructor.
+     *
+     * @param {HTMLElement} root The report element.
+     * @param {Object} network The network from the server.
+     * @param {Object} strings Strings from loadStrings().
+     */
+    constructor(root, network, strings) {
+        this.root = root;
+        this.network = network;
+        this.strings = strings;
+        this.week = network.weeks.current;
+        this.selected = null;
+        this.focused = null;
+        this.stats = computeStats(network, this.week);
+        this.renderToken = 0;
+        this.playTimer = null;
+        this.liveTimer = null;
+        this.frame = null;
+
+        const find = (selector) => root.querySelector(selector);
+        this.regions = {
+            graph: find('[data-region="graph"]'),
+            tooltip: find('[data-region="tooltip"]'),
+            legend: find('[data-region="legend"]'),
+            detail: find('[data-region="detail"]'),
+            connections: find('[data-region="kpi-connections"]'),
+            density: find('[data-region="kpi-density"]'),
+            flagged: find('[data-region="kpi-flagged"]'),
+            weekLabel: find('[data-region="week-label"]'),
+            live: find('[data-region="live"]'),
+            playLabel: find('[data-region="play-label"]'),
+            slider: find('[data-action="week"]'),
+            play: find('[data-action="play"]'),
+            colour: find('[data-action="colour"]'),
+        };
+        this.table = document.getElementById(`${root.id}-table`);
+        this.tableRows = new Map();
+        if (this.table) {
+            this.table.querySelectorAll('tbody tr[data-node]').forEach((row) => {
+                this.tableRows.set(Number(row.dataset.node), row);
+            });
+        }
+        this.hint = this.regions.detail ? [...this.regions.detail.childNodes].map((node) => node.cloneNode(true)) : [];
+        this.order = this.keyboardOrder();
+        this.graph = this.regions.graph ? this.createGraph() : null;
+    }
+
+    /**
+     * Creates the Cytoscape diagram.
+     *
+     * @returns {NetworkGraph}
+     */
+    createGraph() {
+        const edges = allEdges(this.network);
+        const tutorIndex = this.network.nodes.findIndex((node) => node.tutor);
+        const layout = computeLayout(this.network.nodes.length, edges, tutorIndex);
+        return new NetworkGraph({
+            root: this.root,
+            container: this.regions.graph,
+            tooltip: this.regions.tooltip,
+            network: this.network,
+            layout,
+            edges,
+            describe: (idx) => this.describe(idx),
+            onSelect: (idx) => this.select(idx),
+        });
+    }
+
+    /**
+     * Starts the report: draws the network for the starting week and enables the controls.
+     */
+    start() {
+        if (this.graph) {
+            this.graph.update(this.stats);
+            this.graph.settle();
+        }
+        this.bindControls();
+        this.updateText();
+        this.root.classList.add('rfn-ready');
+    }
+
+    /**
+     * Wires up the controls.
+     */
+    bindControls() {
+        const {slider, play, colour, graph} = this.regions;
+        if (slider) {
+            slider.disabled = false;
+            slider.addEventListener('input', () => {
+                this.stop();
+                this.setWeek(Number(slider.value));
+            });
+        }
+        if (play) {
+            play.disabled = this.network.weeks.count < 2;
+            play.addEventListener('click', () => (this.playTimer ? this.stop() : this.play()));
+        }
+        if (colour) {
+            colour.disabled = false;
+            colour.addEventListener('change', () => this.setColourByGroup(colour.checked));
+        }
+        this.root.querySelectorAll('[data-action="zoomin"], [data-action="zoomout"], [data-action="fit"]').forEach((button) => {
+            button.disabled = !this.graph;
+            button.addEventListener('click', () => this.zoom(button.dataset.action));
+        });
+        if (graph && this.graph) {
+            graph.addEventListener('keydown', (event) => this.onKeyDown(event));
+            graph.addEventListener('blur', () => this.setFocused(null));
+            this.observeResize(graph);
+            this.observeTheme();
+        }
+        if (this.table && this.graph) {
+            this.table.addEventListener('click', (event) => {
+                const button = event.target.closest('[data-action="select"]');
+                if (!button) {
+                    return;
+                }
+                const idx = Number(button.dataset.node);
+                this.select(idx);
+                this.regions.graph.scrollIntoView({block: 'nearest', behavior: this.graph.reducedMotion ? 'auto' : 'smooth'});
+            });
+        }
+    }
+
+    /**
+     * Changes the week shown.
+     *
+     * @param {number} week Week, 1-based.
+     */
+    setWeek(week) {
+        const count = this.network.weeks.count;
+        this.week = Math.min(Math.max(1, week), count);
+        if (this.regions.slider && Number(this.regions.slider.value) !== this.week) {
+            this.regions.slider.value = String(this.week);
+        }
+        if (this.frame) {
+            return;
+        }
+        // Coalesce rapid slider input into one update per animation frame.
+        this.frame = window.requestAnimationFrame(() => {
+            this.frame = null;
+            this.stats = computeStats(this.network, this.week);
+            if (this.graph) {
+                this.graph.update(this.stats);
+            }
+            this.updateText();
+            this.updateTable();
+            this.renderDetail();
+            this.announceWeek();
+        });
+    }
+
+    /**
+     * Updates the KPIs, week label and accessible labels.
+     */
+    updateText() {
+        const {stats, strings, regions} = this;
+        const week = this.displayWeek(this.week);
+        regions.connections.textContent = String(stats.connections);
+        regions.density.textContent = `${formatDensity(stats.density, strings.decsep)}%`;
+        regions.flagged.textContent = String(stats.flagged);
+        if (regions.weekLabel) {
+            regions.weekLabel.textContent = fill(strings.weekn, {week});
+        }
+        if (regions.slider) {
+            regions.slider.setAttribute('aria-valuetext', fill(strings.weekvaluetext, {
+                week,
+                date: this.network.weeks.labels[this.week - 1] || '',
+            }));
+        }
+        if (regions.graph) {
+            regions.graph.setAttribute('aria-label', fill(strings.graphlabel, {week, flagged: stats.flagged}));
+        }
+    }
+
+    /**
+     * Keeps the accessible table in step with the week.
+     */
+    updateTable() {
+        if (!this.table) {
+            return;
+        }
+        const caption = this.table.querySelector('[data-region="table-caption"]');
+        if (caption) {
+            caption.textContent = fill(this.strings.tablecaption, {week: this.displayWeek(this.week)});
+        }
+        this.tableRows.forEach((row, idx) => {
+            const s = this.stats.pernode[idx];
+            if (!s) {
+                return;
+            }
+            row.querySelectorAll('[data-col]').forEach((cell) => {
+                const column = cell.dataset.col;
+                if (column === 'status') {
+                    cell.querySelector('.rfn-badge').hidden = !s.flagged;
+                } else if (column in s) {
+                    cell.textContent = String(s[column]);
+                }
+            });
+            row.classList.toggle('rfn-row-selected', idx === this.selected);
+        });
+    }
+
+    /**
+     * Selects a node (or clears the selection).
+     *
+     * @param {number|null} idx Node index, or null.
+     */
+    select(idx) {
+        this.selected = idx;
+        if (this.graph) {
+            this.graph.setSelected(idx);
+        }
+        this.tableRows.forEach((row, rowIdx) => row.classList.toggle('rfn-row-selected', rowIdx === idx));
+        this.renderDetail();
+        if (idx !== null) {
+            this.announce(this.focusText(idx));
+        }
+    }
+
+    /**
+     * Shows the selected person's details, or the hint when nobody is selected.
+     */
+    renderDetail() {
+        const region = this.regions.detail;
+        if (!region) {
+            return;
+        }
+        const token = ++this.renderToken;
+        if (this.selected === null) {
+            region.replaceChildren(...this.hint.map((node) => node.cloneNode(true)));
+            return;
+        }
+        Templates.renderForPromise('report_forumnetwork/detail', this.detailContext(this.selected))
+            .then(({html, js}) => {
+                if (token === this.renderToken) {
+                    Templates.replaceNodeContents(region, html, js);
+                }
+                return null;
+            })
+            .catch(Notification.exception);
+    }
+
+    /**
+     * Builds the detail card context for a node.
+     *
+     * @param {number} idx Node index.
+     * @returns {Object}
+     */
+    detailContext(idx) {
+        const {network, strings, stats} = this;
+        const node = network.nodes[idx];
+        const s = stats.pernode[idx];
+        const week = this.displayWeek(this.week);
+        const rows = [
+            {label: strings.repliesposted, value: s.sent},
+            {label: strings.repliesreceived, value: s.received},
+            {label: strings.peersconnected, value: s.degree},
+        ];
+        const active = node.active || [];
+        const hasactivity = !!network.activity && !node.tutor;
+        if (hasactivity) {
+            rows.push({label: fill(strings.activedaysto, {week}), value: s.total});
+        }
+        const max = Math.max(1, ...active);
+        const offset = network.weeks.offset;
+        return {
+            name: node.name,
+            groupname: node.tutor ? '' : this.groupName(node),
+            tutor: !!node.tutor,
+            people: node.people || 0,
+            flagged: s.flagged,
+            rows,
+            hasactivity,
+            bars: active.map((days, w) => ({
+                height: Math.round(days / max * 100),
+                title: fill(strings.sparkbar, {week: offset + w + 1, days}),
+                off: w >= this.week,
+            })),
+            sparkcaption: strings.sparkcaption,
+            sparkrange: fill(strings.sparkrange, {from: offset + 1, to: offset + network.weeks.count}),
+            profileurl: node.profileurl || '',
+            postsurl: node.postsurl || '',
+        };
+    }
+
+    /**
+     * Turns colouring by group on or off.
+     *
+     * @param {boolean} enabled Whether to colour by group.
+     */
+    setColourByGroup(enabled) {
+        if (this.graph) {
+            this.graph.setColourByGroup(enabled);
+        }
+        if (this.regions.legend) {
+            this.regions.legend.classList.toggle('rfn-legend-plain', !enabled);
+        }
+    }
+
+    /**
+     * Plays through the weeks from the start (or from the current week if part way through).
+     */
+    play() {
+        const count = this.network.weeks.count;
+        if (this.week >= count) {
+            this.setWeek(1);
+        }
+        this.setPlaying(true);
+        this.playTimer = window.setInterval(() => {
+            if (this.week >= count) {
+                this.stop();
+                return;
+            }
+            this.setWeek(this.week + 1);
+        }, PLAY_INTERVAL);
+    }
+
+    /**
+     * Stops playing.
+     */
+    stop() {
+        if (this.playTimer) {
+            window.clearInterval(this.playTimer);
+            this.playTimer = null;
+        }
+        this.setPlaying(false);
+    }
+
+    /**
+     * Updates the play button.
+     *
+     * @param {boolean} playing Whether playing.
+     */
+    setPlaying(playing) {
+        const {play, playLabel} = this.regions;
+        if (!play) {
+            return;
+        }
+        const label = playing ? this.strings.pause : this.strings.play;
+        play.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        play.title = label;
+        play.classList.toggle('rfn-playing', playing);
+        if (playLabel) {
+            playLabel.textContent = label;
+        }
+    }
+
+    /**
+     * Handles the zoom buttons.
+     *
+     * @param {string} action zoomin, zoomout or fit.
+     */
+    zoom(action) {
+        if (!this.graph) {
+            return;
+        }
+        if (action === 'zoomin') {
+            this.graph.zoomBy(1.25);
+        } else if (action === 'zoomout') {
+            this.graph.zoomBy(0.8);
+        } else {
+            this.graph.fit();
+        }
+    }
+
+    /**
+     * Keyboard navigation on the diagram.
+     *
+     * @param {KeyboardEvent} event The key event.
+     */
+    onKeyDown(event) {
+        const order = this.order;
+        if (!order.length) {
+            return;
+        }
+        const position = this.focused === null ? -1 : order.indexOf(this.focused);
+        let handled = true;
+        switch (event.key) {
+            case 'ArrowRight':
+            case 'ArrowDown':
+                this.setFocused(order[(position + 1) % order.length]);
+                break;
+            case 'ArrowLeft':
+            case 'ArrowUp':
+                this.setFocused(order[(position - 1 + order.length) % order.length]);
+                break;
+            case 'Home':
+                this.setFocused(order[0]);
+                break;
+            case 'End':
+                this.setFocused(order[order.length - 1]);
+                break;
+            case 'Enter':
+            case ' ':
+                if (this.focused !== null) {
+                    this.select(this.selected === this.focused ? null : this.focused);
+                } else {
+                    handled = false;
+                }
+                break;
+            case 'Escape':
+                this.select(null);
+                this.setFocused(null);
+                break;
+            case '+':
+            case '=':
+                this.zoom('zoomin');
+                break;
+            case '-':
+            case '_':
+                this.zoom('zoomout');
+                break;
+            case '0':
+                this.zoom('fit');
+                break;
+            default:
+                handled = false;
+        }
+        if (handled) {
+            event.preventDefault();
+        }
+    }
+
+    /**
+     * Moves the keyboard focus ring and announces the node.
+     *
+     * @param {number|null} idx Node index, or null.
+     */
+    setFocused(idx) {
+        this.focused = idx;
+        if (this.graph) {
+            this.graph.setFocused(idx);
+        }
+        if (idx !== null) {
+            this.announce(this.focusText(idx));
+        }
+    }
+
+    /**
+     * Keyboard order: the Tutor, then students as listed in the table (by group, then name).
+     *
+     * @returns {number[]}
+     */
+    keyboardOrder() {
+        return this.network.nodes.map((node, i) => i);
+    }
+
+    /**
+     * Returns the group name of a student.
+     *
+     * @param {Object} node The node.
+     * @returns {string}
+     */
+    groupName(node) {
+        return node.group >= 0 ? this.network.groups[node.group].name : this.strings.nogroup;
+    }
+
+    /**
+     * Tooltip text for a node.
+     *
+     * @param {number} idx Node index.
+     * @returns {string}
+     */
+    describe(idx) {
+        const node = this.network.nodes[idx];
+        if (node.tutor) {
+            return node.name;
+        }
+        const parts = [node.name, this.groupName(node)];
+        if (this.stats.pernode[idx].flagged) {
+            parts.push(this.strings.checkin);
+        }
+        return parts.join(' · ');
+    }
+
+    /**
+     * Screen reader text for a focused or selected node.
+     *
+     * @param {number} idx Node index.
+     * @returns {string}
+     */
+    focusText(idx) {
+        const node = this.network.nodes[idx];
+        const s = this.stats.pernode[idx];
+        const key = s.flagged ? 'livefocusflagged' : 'livefocus';
+        return fill(this.strings[key], {
+            name: node.name,
+            group: node.tutor ? this.strings.tutor : this.groupName(node),
+            degree: s.degree,
+            recent: s.recent,
+            window: this.network.thresholds.window,
+        });
+    }
+
+    /**
+     * Announces the week summary to screen readers, once the slider stops moving.
+     */
+    announceWeek() {
+        window.clearTimeout(this.liveTimer);
+        this.liveTimer = window.setTimeout(() => {
+            this.announce(fill(this.strings.liveweek, {
+                week: this.displayWeek(this.week),
+                connections: this.stats.connections,
+                flagged: this.stats.flagged,
+            }));
+        }, 500);
+    }
+
+    /**
+     * Writes to the live region.
+     *
+     * @param {string} text Text to announce.
+     */
+    announce(text) {
+        if (this.regions.live) {
+            this.regions.live.textContent = text;
+        }
+    }
+
+    /**
+     * Converts a window week to the course week number shown to people.
+     *
+     * @param {number} week Week within the window, 1-based.
+     * @returns {number}
+     */
+    displayWeek(week) {
+        return this.network.weeks.offset + week;
+    }
+
+    /**
+     * Refits the diagram when its container changes size.
+     *
+     * @param {HTMLElement} element The diagram container.
+     */
+    observeResize(element) {
+        if (!window.ResizeObserver) {
+            return;
+        }
+        let timer = null;
+        let lastWidth = element.clientWidth;
+        new ResizeObserver(() => {
+            if (element.clientWidth === lastWidth) {
+                return;
+            }
+            lastWidth = element.clientWidth;
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => this.graph.resize(), 150);
+        }).observe(element);
+    }
+
+    /**
+     * Re-reads theme colours when the page switches between light and dark.
+     */
+    observeTheme() {
+        if (!window.MutationObserver) {
+            return;
+        }
+        new MutationObserver(() => this.graph.refreshTheme()).observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['data-bs-theme'],
+        });
+    }
+}
+
+/**
+ * Initialises a report instance.
+ *
+ * @param {string} rootId Id of the report element.
+ * @returns {Promise<void>}
+ */
+export const init = async(rootId) => {
+    const root = document.getElementById(rootId);
+    if (!root || root.dataset.initialised) {
+        return;
+    }
+    root.dataset.initialised = '1';
+    try {
+        const network = JSON.parse(root.dataset.network);
+        const strings = await loadStrings();
+        new Report(root, network, strings).start();
+    } catch (error) {
+        Notification.exception(error);
+    }
+};

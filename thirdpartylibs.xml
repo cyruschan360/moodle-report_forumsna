@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>amd/src/cytoscape.js</location>
+    <name>Cytoscape.js</name>
+    <description>Graph theory (network) library for visualisation and analysis.</description>
+    <version>3.35.0</version>
+    <license>MIT</license>
+    <repository>https://github.com/cytoscape/cytoscape.js</repository>
+    <copyrights>
+      <copyright>2016-2026 The Cytoscape Consortium</copyright>
+    </copyrights>
+  </library>
+</libraries>

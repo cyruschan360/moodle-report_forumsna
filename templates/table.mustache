@@ -1,0 +1,92 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_forumnetwork/table
+
+    Accessible table with the same information as the diagram. Rendered for the
+    starting week and kept in step with the week slider by JavaScript.
+
+    Context variables required for this template:
+    * uniqid - Unique id of the report instance.
+    * graphenabled - Whether the diagram is drawn (the table starts open when it is not).
+    * hasactivity - Whether active-day data is available.
+    * window - Activity window in weeks.
+    * week - {current, tablecaption}.
+    * rows - [{index, name, groupname, sent, received, degree, recent, total, flagged}].
+
+    Example context (json):
+    {
+        "uniqid": "rfn123",
+        "graphenabled": true,
+        "hasactivity": true,
+        "window": 3,
+        "week": {"current": 4, "tablecaption": "Students and their forum interactions up to week 4"},
+        "hasrows": true,
+        "rows": [
+            {"index": 1, "name": "Ada Lovelace", "groupname": "Tutorial A", "sent": 4, "received": 3, "degree": 3,
+                "recent": 6, "total": 14, "flagged": false},
+            {"index": 2, "name": "Alan Turing", "groupname": "No group", "sent": 0, "received": 1, "degree": 1,
+                "recent": 1, "total": 3, "flagged": true}
+        ]
+    }
+}}
+{{#hasrows}}
+<details class="rfn-tablewrap mb-3" id="{{uniqid}}-tablewrap" {{^graphenabled}}open{{/graphenabled}}>
+    <summary>{{#str}}showastable, report_forumnetwork{{/str}}</summary>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped rfn-table" id="{{uniqid}}-table">
+            <caption data-region="table-caption">{{week.tablecaption}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}student, report_forumnetwork{{/str}}</th>
+                    <th scope="col">{{#str}}group, report_forumnetwork{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}repliesposted, report_forumnetwork{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}repliesreceived, report_forumnetwork{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}peersconnected, report_forumnetwork{{/str}}</th>
+                    {{#hasactivity}}
+                    <th scope="col" class="rfn-num">{{#str}}activedaysrecent, report_forumnetwork, {{window}}{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}activedaystotal, report_forumnetwork{{/str}}</th>
+                    {{/hasactivity}}
+                    <th scope="col">{{#str}}status, report_forumnetwork{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr data-node="{{index}}">
+                    <th scope="row" class="text-nowrap">
+                        {{#graphenabled}}
+                        <button type="button" class="btn btn-link p-0 rfn-select" data-action="select"
+                            data-node="{{index}}">{{name}}</button>
+                        {{/graphenabled}}
+                        {{^graphenabled}}{{name}}{{/graphenabled}}
+                    </th>
+                    <td class="text-nowrap">{{groupname}}</td>
+                    <td class="rfn-num" data-col="sent">{{sent}}</td>
+                    <td class="rfn-num" data-col="received">{{received}}</td>
+                    <td class="rfn-num" data-col="degree">{{degree}}</td>
+                    {{#hasactivity}}
+                    <td class="rfn-num" data-col="recent">{{recent}}</td>
+                    <td class="rfn-num" data-col="total">{{total}}</td>
+                    {{/hasactivity}}
+                    <td data-col="status"><span class="badge bg-danger text-white rfn-badge" {{^flagged}}hidden{{/flagged}}>{{#str}}checkin, report_forumnetwork{{/str}}</span></td>
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+</details>
+{{/hasrows}}
