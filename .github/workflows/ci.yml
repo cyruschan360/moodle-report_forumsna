@@ -62,10 +62,19 @@ jobs:
             pgsql: '17'
 
     steps:
+      # The repository uses SHA-256 object ids, which actions/checkout@v4 cannot fetch.
+      # git clone detects the object format itself, so it works for SHA-1 copies too.
       - name: Check out repository code
-        uses: actions/checkout@v4
-        with:
-          path: plugin
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          header="AUTHORIZATION: basic $auth"
+          git -c http.extraheader="$header" clone --quiet --depth 1 --no-checkout "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" plugin
+          git -C plugin -c http.extraheader="$header" fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          git -C plugin checkout --quiet --detach FETCH_HEAD
+          git -C plugin log -1 --format='Checked out %H'
 
       - name: Set up PHP ${{ matrix.php }}
         uses: shivammathur/setup-php@v2
