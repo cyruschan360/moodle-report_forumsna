@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_forumnetwork/detail
+
+    Details of the selected person, rendered by JavaScript in the side panel.
+
+    Context variables required for this template:
+    * name - Display name.
+    * groupname - Group name, or empty for the Tutor.
+    * tutor - Whether this is the merged Tutor node.
+    * people - Number of staff merged into the Tutor node.
+    * flagged - Whether the student is flagged.
+    * rows - [{label, value}] statistics.
+    * hasactivity - Whether to show the weekly sparkline.
+    * bars - [{height, title, off}] one per week.
+    * sparkcaption - Caption of the sparkline.
+    * sparkrange - Weeks the sparkline covers.
+    * profileurl, postsurl - Links for students.
+
+    Example context (json):
+    {
+        "name": "Alan Turing",
+        "groupname": "Tutorial B",
+        "tutor": false,
+        "flagged": true,
+        "rows": [
+            {"label": "Replies posted", "value": 0},
+            {"label": "Replies received", "value": 1},
+            {"label": "Peers connected", "value": 1},
+            {"label": "Active days (to week 4)", "value": 3}
+        ],
+        "hasactivity": true,
+        "bars": [
+            {"height": 60, "title": "Week 1: 3 active days", "off": false},
+            {"height": 0, "title": "Week 2: 0 active days", "off": false},
+            {"height": 100, "title": "Week 3: 5 active days", "off": true}
+        ],
+        "sparkcaption": "Weekly active days",
+        "sparkrange": "weeks 1–3",
+        "profileurl": "https://example.com/user/view.php?id=3",
+        "postsurl": "https://example.com/mod/forum/user.php?id=3"
+    }
+}}
+<div class="rfn-card">
+    <div class="rfn-card-head">
+        <strong class="rfn-card-name">{{name}}</strong>
+        {{#flagged}}<span class="rfn-flag">{{#str}}checkin, report_forumnetwork{{/str}}</span>{{/flagged}}
+    </div>
+    {{#groupname}}<div class="rfn-card-group small text-muted">{{groupname}}</div>{{/groupname}}
+    {{#tutor}}<div class="rfn-card-group small text-muted">{{#str}}tutorpeople, report_forumnetwork, {{people}}{{/str}}</div>{{/tutor}}
+    <dl class="rfn-card-grid">
+        {{#rows}}
+        <dt>{{label}}</dt>
+        <dd>{{value}}</dd>
+        {{/rows}}
+    </dl>
+    {{#hasactivity}}
+    <div class="rfn-spark" role="img" aria-label="{{sparkcaption}}, {{sparkrange}}">
+        {{#bars}}
+        <span class="rfn-bar{{#off}} rfn-bar-off{{/off}}" style="height: {{height}}%" title="{{title}}"></span>
+        {{/bars}}
+    </div>
+    <span class="rfn-spark-caption small text-muted">{{sparkcaption}}, <span class="text-nowrap">{{sparkrange}}</span></span>
+    {{/hasactivity}}
+    {{^tutor}}
+    <div class="rfn-card-links small">
+        <a href="{{profileurl}}">{{#str}}viewprofile, report_forumnetwork{{/str}}</a>
+        <span aria-hidden="true">·</span>
+        <a href="{{postsurl}}">{{#str}}viewposts, report_forumnetwork{{/str}}</a>
+    </div>
+    {{/tutor}}
+</div>
