@@ -2,7 +2,9 @@
 
 ## 0.1.0 (2026-12-04)
 
-First release, for Moodle 4.5 to 5.3.
+First release, for Moodle 4.5 to 5.3. Beta.
+
+### Features
 
 - Course report that draws forum replies as an interactive network with Cytoscape.js:
   - one Tutor node for all teaching staff;
@@ -12,7 +14,21 @@ First release, for Moodle 4.5 to 5.3.
 - Week slider with play button; nodes keep their place while connections fade in and out.
 - Detail card for each student, with a weekly active-day sparkline and links to their profile and forum posts.
 - Group selector, forum selector and colour-by-group toggle.
+- Zoom buttons, hover tooltips and click-to-select, with the table and diagram kept in sync.
 - Accessible table, keyboard navigation, live announcements, reduced-motion support and colour-blind-safe palettes for light and dark themes.
+- Large courses show the table only, above a configurable size (300 people by default).
+- Works without an internal log store: students are then flagged on connections only, with a notice.
+- Optional credit link to Gigantic Work and the methodology guide below the report. On by default; admins can hide it.
+
+### Privacy and security
+
 - Respects forum visibility, private replies, separate groups, timed discussions and Q and A forums.
-- Results are cached per audience, with a configurable lifetime.
-- No external requests; no personal data stored.
+- Results are cached per audience, with a configurable lifetime. Viewers whose access depends on their own posts get their own cache entry.
+- Each view is logged with a *Forum interaction network viewed* event.
+- No external requests; no personal data stored. Cytoscape.js 3.35.0 is bundled.
+
+### Development
+
+- PHPUnit and Behat tests, passing on Moodle 4.5 and 5.2.
+- GitHub Actions workflow running moodle-plugin-ci on Moodle 4.5 to 5.3. It checks out with `git clone`, so it works on SHA-256 repositories.
+- Licensed under the GNU GPL v3 or later.
