@@ -149,11 +149,26 @@ const buildStyle = (palette, reducedMotion) => {
                 'opacity': 0.55,
                 'events': 'no',
                 'overlay-opacity': 0,
+                'source-arrow-color': palette.edge,
+                'target-arrow-color': palette.edge,
+                'arrow-scale': 0.8,
                 'transition-property': 'opacity width line-color',
                 'transition-duration': duration,
             },
         },
-        {selector: 'edge.hl', style: {'line-color': palette.accent, 'opacity': 1, 'z-index': 10}},
+        // Reply arrows: edges run from the lower node index (source) to the higher (target).
+        {selector: 'edge.dir.fwd', style: {'target-arrow-shape': 'triangle'}},
+        {selector: 'edge.dir.back', style: {'source-arrow-shape': 'triangle'}},
+        {
+            selector: 'edge.hl',
+            style: {
+                'line-color': palette.accent,
+                'source-arrow-color': palette.accent,
+                'target-arrow-color': palette.accent,
+                'opacity': 1,
+                'z-index': 10,
+            },
+        },
         {selector: 'edge.dim', style: {'opacity': 0.15}},
         {selector: 'edge.hidden', style: {'opacity': 0}},
     );
@@ -173,7 +188,7 @@ export default class NetworkGraph {
      * @param {HTMLElement} options.tooltip Tooltip element.
      * @param {Object} options.network The network from the server.
      * @param {Object} options.layout Positions from computeLayout().
-     * @param {Array<Array<number>>} options.edges Every edge over all weeks, [a, b, weight].
+     * @param {Array<Array<number>>} options.edges Every edge over all weeks, [a, b, weight, aToB, bToA].
      * @param {Function} options.describe Returns the tooltip text for a node index.
      * @param {Function} options.onSelect Called with a node index, or null, when the user selects.
      */
@@ -187,6 +202,7 @@ export default class NetworkGraph {
         this.selected = null;
         this.focused = null;
         this.colourByGroup = true;
+        this.showDirection = false;
         this.stats = null;
         this.reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -302,7 +318,7 @@ export default class NetworkGraph {
     update(stats) {
         this.stats = stats;
         const cy = this.cy;
-        const weights = new Map(stats.edges.map(([a, b, w]) => [`e${a}-${b}`, w]));
+        const visible = new Map(stats.edges.map((edge) => [`e${edge[0]}-${edge[1]}`, edge]));
         cy.batch(() => {
             this.network.nodes.forEach((node, i) => {
                 const element = cy.getElementById(`n${i}`);
@@ -312,10 +328,13 @@ export default class NetworkGraph {
                 element.toggleClass('labelled', !!node.tutor || s.flagged);
             });
             cy.edges().forEach((edge) => {
-                const weight = weights.get(edge.id());
-                edge.toggleClass('hidden', !weight);
-                if (weight) {
+                const counts = visible.get(edge.id());
+                edge.toggleClass('hidden', !counts);
+                if (counts) {
+                    const [, , weight, aToB, bToA] = counts;
                     edge.data('width', edgeWidth(weight));
+                    edge.toggleClass('fwd', aToB > 0);
+                    edge.toggleClass('back', bToA > 0);
                 }
             });
             this.applyColours();
@@ -331,6 +350,16 @@ export default class NetworkGraph {
     setColourByGroup(enabled) {
         this.colourByGroup = enabled;
         this.cy.batch(() => this.applyColours());
+    }
+
+    /**
+     * Shows or hides the arrows that say who replies to whom.
+     *
+     * @param {boolean} enabled Whether to show the arrows.
+     */
+    setShowDirection(enabled) {
+        this.showDirection = enabled;
+        this.cy.batch(() => this.cy.edges().toggleClass('dir', enabled));
     }
 
     /**

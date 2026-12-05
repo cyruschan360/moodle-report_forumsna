@@ -57,6 +57,15 @@ Feature: Forum SNA report
     And I should see "Tutorial A" in the "Ada Adams" "table_row"
     And I should see "Tutorial B" in the "Cy Clark" "table_row"
 
+  Scenario: The table can be downloaded, with a bridging score for each student
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
+    Then I should see "Bridging" in the "table.rfn-table" "css_element"
+    And I should see "0.0%" in the "Ada Adams" "table_row"
+    And "Download" "button" should exist in the "[data-region='download']" "css_element"
+    And "[data-region='download'] select[name='dataformat']" "css_element" should exist
+    And "[data-region='download'] input[name='week']" "css_element" should exist
+    And "[data-region='download'] input[name='id']" "css_element" should exist
+
   Scenario: A teacher finds the report in the course reports
     Given I am on the "Course 1" course page logged in as "teacher1"
     When I navigate to "Reports" in current page administration
@@ -174,6 +183,8 @@ Feature: Forum SNA report
     When I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     Then I should see "This network has 4 people, more than the 2 the diagram is set to draw."
     And "[data-region='graph']" "css_element" should not exist
+    And I should not see "Bridging" in the "table.rfn-table" "css_element"
+    And "Download" "button" should exist in the "[data-region='download']" "css_element"
     And I should see "3" in the "[data-region='kpi-connections']" "css_element"
     And I should see "Tutorial A" in the "Ada Adams" "table_row"
 
@@ -201,3 +212,15 @@ Feature: Forum SNA report
     And I should see "Ada Adams" in the "[data-region='detail']" "css_element"
     When I click on "Colour by tutorial group" "checkbox"
     Then the field "Colour by tutorial group" matches value "0"
+    When I click on "Show who replies to whom" "checkbox"
+    Then the field "Show who replies to whom" matches value "1"
+    And ".report-forumsna [data-region='graph'] canvas" "css_element" should exist
+
+  @javascript
+  Scenario: The download is for the week on the slider
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
+    And the forum network diagram is ready
+    When I set the forum network week to "2"
+    Then the "value" attribute of "[data-region='download'] input[name='week']" "css_element" should contain "2"
+    When I click on "Show as table" "text"
+    Then I should see "0.0%" in the "Ada Adams" "table_row"

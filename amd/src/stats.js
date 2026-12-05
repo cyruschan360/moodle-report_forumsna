@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Network statistics for a week. Mirrors network_builder::compute_stats() in PHP exactly.
+ * Network statistics for a week. Mirrors network_builder::compute_stats() and
+ * network_builder::compute_bridging() in PHP exactly.
  *
  * This module has no Moodle dependencies so it can be tested on its own.
  *
@@ -29,6 +30,7 @@
  * @param {Object} network The network from the server.
  * @param {number} upToWeek Show activity up to this week, 1-based.
  * @returns {{edges: Array<Array<number>>, pernode: Array<Object>, connections: number, density: number, flagged: number}}
+ *     Edges are [a, b, weight, aToB, bToA] with a < b: replies both ways, from a to b, and from b to a.
  */
 export const computeStats = (network, upToWeek) => {
     const nodes = network.nodes;
@@ -47,7 +49,9 @@ export const computeStats = (network, upToWeek) => {
         sent[from] += count;
         received[to] += count;
         const key = Math.min(from, to) * n + Math.max(from, to);
-        pairs.set(key, (pairs.get(key) || 0) + count);
+        const pair = pairs.get(key) || [0, 0];
+        pair[from < to ? 0 : 1] += count;
+        pairs.set(key, pair);
     });
 
     const degree = new Array(n).fill(0);
@@ -55,7 +59,8 @@ export const computeStats = (network, upToWeek) => {
     [...pairs.keys()].sort((a, b) => a - b).forEach((key) => {
         const a = Math.floor(key / n);
         const b = key % n;
-        edges.push([a, b, pairs.get(key)]);
+        const [aToB, bToA] = pairs.get(key);
+        edges.push([a, b, aToB + bToA, aToB, bToA]);
         degree[a]++;
         degree[b]++;
     });
@@ -91,23 +96,99 @@ export const computeStats = (network, upToWeek) => {
 };
 
 /**
+ * Computes each student's bridging score: normalised betweenness centrality in the peer network,
+ * leaving out the Tutor, in percent rounded half up to one decimal place.
+ *
+ * Mirrors network_builder::compute_bridging() step for step, so both give the same numbers.
+ *
+ * @param {Object} network The network from the server.
+ * @param {Object} stats Statistics from computeStats() for the week.
+ * @returns {Array<number|null>} Per node: the score in percent, or null for the Tutor.
+ */
+export const computeBridging = (network, stats) => {
+    const nodes = network.nodes;
+    const n = nodes.length;
+    const students = [];
+    const scores = nodes.map((node, i) => {
+        if (node.tutor) {
+            return null;
+        }
+        students.push(i);
+        return 0;
+    });
+    const m = students.length;
+    if (m < 3) {
+        return scores;
+    }
+
+    // Edges are sorted by (a, b), so every adjacency list comes out in ascending order, as in PHP.
+    const adjacency = nodes.map(() => []);
+    stats.edges.forEach(([a, b]) => {
+        if (nodes[a].tutor || nodes[b].tutor) {
+            return;
+        }
+        adjacency[a].push(b);
+        adjacency[b].push(a);
+    });
+
+    const raw = new Array(n).fill(0);
+    students.forEach((source) => {
+        const sigma = new Array(n).fill(0);
+        sigma[source] = 1;
+        const distance = new Array(n).fill(-1);
+        distance[source] = 0;
+        const predecessors = nodes.map(() => []);
+        const queue = [source];
+        for (let head = 0; head < queue.length; head++) {
+            const v = queue[head];
+            adjacency[v].forEach((w) => {
+                if (distance[w] < 0) {
+                    distance[w] = distance[v] + 1;
+                    queue.push(w);
+                }
+                if (distance[w] === distance[v] + 1) {
+                    sigma[w] += sigma[v];
+                    predecessors[w].push(v);
+                }
+            });
+        }
+        const delta = new Array(n).fill(0);
+        for (let k = queue.length - 1; k > 0; k--) {
+            const w = queue[k];
+            predecessors[w].forEach((v) => {
+                delta[v] += sigma[v] / sigma[w] * (1 + delta[w]);
+            });
+            raw[w] += delta[w];
+        }
+    });
+
+    // Each pair is counted from both ends, so divide by (m-1)(m-2) rather than (m-1)(m-2)/2.
+    const pairs = (m - 1) * (m - 2);
+    students.forEach((i) => {
+        scores[i] = Math.floor(raw[i] * 1000 / pairs + 0.5) / 10;
+    });
+    return scores;
+};
+
+/**
  * Aggregates every reply, whatever the week, into undirected edges. Used for the layout,
  * which is computed once so nodes do not move as the week changes.
  *
  * @param {Object} network The network from the server.
- * @returns {Array<Array<number>>} Edges as [a, b, weight] with a < b.
+ * @returns {Array<Array<number>>} Edges as [a, b, weight, aToB, bToA] with a < b.
  */
 export const allEdges = (network) => computeStats(network, network.weeks.count + 1).edges;
 
 /**
- * Formats the density like the server does: one decimal below 10%, none above.
+ * Formats a percentage like the server does: one decimal below 10%, none above.
+ * Used for the density and the bridging scores.
  *
- * @param {number} density Density in percent.
+ * @param {number} percent The value in percent.
  * @param {string} decimalSeparator The language's decimal separator.
  * @returns {string}
  */
-export const formatDensity = (density, decimalSeparator = '.') =>
-    density.toFixed(density < 10 ? 1 : 0).replace('.', decimalSeparator);
+export const formatPercent = (percent, decimalSeparator = '.') =>
+    percent.toFixed(percent < 10 ? 1 : 0).replace('.', decimalSeparator);
 
 /**
  * Node radius in layout units, as in the original design: 11 for the Tutor, 4-11 for students by connections.

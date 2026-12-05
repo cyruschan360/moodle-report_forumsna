@@ -19,16 +19,16 @@ namespace report_forumsna\local;
 /**
  * Builds the forum interaction network and computes its statistics.
  *
- * This class does no database access. {@see self::compute_stats()} is mirrored
- * exactly by amd/src/stats.js, so the server-rendered table and the interactive
- * view always agree.
+ * This class does no database access. {@see self::compute_stats()} and
+ * {@see self::compute_bridging()} are mirrored exactly by amd/src/stats.js, so the
+ * server-rendered table and the interactive view always agree.
  *
  * Network shape (also the JSON contract consumed by the JavaScript):
  *  - weeks: {count, current, offset, labels[]}
  *  - thresholds: {connections, activedays, window}
  *  - activity: bool, whether active-day data is available
  *  - groups: [{name, slot}] where slot 0-5 picks a colour and -1 is "other"
- *  - nodes: [{tutor, name, group, people?, active?, profileurl?, postsurl?}]
+ *  - nodes: [{tutor, name, group, people?, id?, active?, profileurl?, postsurl?}], id being the student's user id
  *  - replies: [[fromnode, tonode, weekindex, count]]
  *
  * @package    report_forumsna
@@ -37,7 +37,7 @@ namespace report_forumsna\local;
  */
 final class network_builder {
     /** @var int Version of the JSON contract. */
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     /** @var int Number of distinct group colours (validated for colour-blind safety); later groups share the "other" colour. */
     public const GROUP_SLOTS = 3;
@@ -90,6 +90,7 @@ final class network_builder {
                 'tutor' => false,
                 'name' => (string) $student['name'],
                 'group' => (int) $student['group'],
+                'id' => $userid,
                 'profileurl' => (string) ($student['profileurl'] ?? ''),
                 'postsurl' => (string) ($student['postsurl'] ?? ''),
             ];
@@ -143,8 +144,9 @@ final class network_builder {
      *
      * @param array $network The network from {@see self::build()}.
      * @param int $uptoweek Show activity up to this week, 1-based.
-     * @return array {edges: [[a, b, weight]], pernode: [{sent, received, degree, recent, total, flagged}],
-     *               connections: int, density: float, flagged: int}
+     * @return array {edges: [[a, b, weight, atob, btoa]], pernode: [{sent, received, degree, recent, total, flagged}],
+     *               connections: int, density: float, flagged: int}. Edges have a < b; weight is the number of
+     *               replies both ways, atob those from a to b and btoa those from b to a.
      */
     public static function compute_stats(array $network, int $uptoweek): array {
         $nodes = $network['nodes'];
@@ -164,16 +166,18 @@ final class network_builder {
             $sent[$from] += $count;
             $received[$to] += $count;
             $key = min($from, $to) * $n + max($from, $to);
-            $pairs[$key] = ($pairs[$key] ?? 0) + $count;
+            $pair = $pairs[$key] ?? [0, 0];
+            $pair[$from < $to ? 0 : 1] += $count;
+            $pairs[$key] = $pair;
         }
         ksort($pairs);
 
         $degree = array_fill(0, $n, 0);
         $edges = [];
-        foreach ($pairs as $key => $weight) {
+        foreach ($pairs as $key => [$atob, $btoa]) {
             $a = intdiv($key, $n);
             $b = $key % $n;
-            $edges[] = [$a, $b, $weight];
+            $edges[] = [$a, $b, $atob + $btoa, $atob, $btoa];
             $degree[$a]++;
             $degree[$b]++;
         }
@@ -220,6 +224,88 @@ final class network_builder {
             'density' => (float) $density,
             'flagged' => $flaggedcount,
         ];
+    }
+
+    /**
+     * Computes each student's bridging score: normalised betweenness centrality in the peer network.
+     *
+     * The peer network is the week's connections between students; the Tutor is left out, so the
+     * score shows students who link other students together. A score is the share of shortest
+     * paths between other pairs of students that pass through the student, in percent, rounded
+     * half up to one decimal place with the same arithmetic as amd/src/stats.js.
+     *
+     * Brandes' algorithm takes time proportional to people times connections, so callers only
+     * compute it for networks that are small enough to draw.
+     *
+     * @param array $network The network from {@see self::build()}.
+     * @param array $stats Statistics from {@see self::compute_stats()} for the week.
+     * @return array Per node: the score in percent, or null for the Tutor.
+     */
+    public static function compute_bridging(array $network, array $stats): array {
+        $nodes = $network['nodes'];
+        $n = count($nodes);
+        $students = [];
+        $scores = [];
+        foreach ($nodes as $i => $node) {
+            if (empty($node['tutor'])) {
+                $students[] = $i;
+                $scores[$i] = 0.0;
+            } else {
+                $scores[$i] = null;
+            }
+        }
+        $m = count($students);
+        if ($m < 3) {
+            return $scores;
+        }
+
+        // Edges are sorted by (a, b), so every adjacency list comes out in ascending order, as in JS.
+        $adjacency = array_fill(0, $n, []);
+        foreach ($stats['edges'] as [$a, $b]) {
+            if (!empty($nodes[$a]['tutor']) || !empty($nodes[$b]['tutor'])) {
+                continue;
+            }
+            $adjacency[$a][] = $b;
+            $adjacency[$b][] = $a;
+        }
+
+        $raw = array_fill(0, $n, 0.0);
+        foreach ($students as $source) {
+            $sigma = array_fill(0, $n, 0);
+            $sigma[$source] = 1;
+            $distance = array_fill(0, $n, -1);
+            $distance[$source] = 0;
+            $predecessors = array_fill(0, $n, []);
+            $queue = [$source];
+            for ($head = 0; $head < count($queue); $head++) {
+                $v = $queue[$head];
+                foreach ($adjacency[$v] as $w) {
+                    if ($distance[$w] < 0) {
+                        $distance[$w] = $distance[$v] + 1;
+                        $queue[] = $w;
+                    }
+                    if ($distance[$w] === $distance[$v] + 1) {
+                        $sigma[$w] += $sigma[$v];
+                        $predecessors[$w][] = $v;
+                    }
+                }
+            }
+            $delta = array_fill(0, $n, 0.0);
+            for ($k = count($queue) - 1; $k > 0; $k--) {
+                $w = $queue[$k];
+                foreach ($predecessors[$w] as $v) {
+                    $delta[$v] += $sigma[$v] / $sigma[$w] * (1 + $delta[$w]);
+                }
+                $raw[$w] += $delta[$w];
+            }
+        }
+
+        // Each pair is counted from both ends, so divide by (m-1)(m-2) rather than (m-1)(m-2)/2.
+        $pairs = ($m - 1) * ($m - 2);
+        foreach ($students as $i) {
+            $scores[$i] = floor($raw[$i] * 1000 / $pairs + 0.5) / 10;
+        }
+        return $scores;
     }
 
     /**

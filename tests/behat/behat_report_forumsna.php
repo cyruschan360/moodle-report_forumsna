@@ -28,16 +28,19 @@ require_once(__DIR__ . '/../../../../lib/behat/behat_base.php');
  */
 class behat_report_forumsna extends behat_base {
     /**
-     * Resolves the report page for a course: "I am on the "Course 1" "report_forumsna > Course" page".
+     * Resolves the report pages: "I am on the "Course 1" "report_forumsna > Course" page" for a course,
+     * and "I am on the "CAT1" "report_forumsna > Category" page" for a category's overview.
      *
      * @param string $page Page type.
-     * @param string $identifier Course full name, short name or id number.
+     * @param string $identifier Course full name, short name or id number; or category id number.
      * @return moodle_url
      */
     protected function resolve_page_instance_url(string $page, string $identifier): moodle_url {
         switch (strtolower($page)) {
             case 'course':
                 return new moodle_url('/report/forumsna/index.php', ['id' => $this->get_course_id($identifier)]);
+            case 'category':
+                return new moodle_url('/report/forumsna/category.php', ['id' => $this->get_category_id($identifier)]);
             default:
                 throw new Exception("Unrecognised page type '{$page}'");
         }

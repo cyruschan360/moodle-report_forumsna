@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'report_forumsna';
-$plugin->version = 2026120500;
+$plugin->version = 2026120501;
 $plugin->requires = 2024100700;
 $plugin->supported = [405, 503];
-$plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.2.0';
+$plugin->maturity = MATURITY_STABLE;
+$plugin->release = '1.0.0';

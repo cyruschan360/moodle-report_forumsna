@@ -81,6 +81,12 @@
     letter-spacing: .02em;
 }
 
+.report-forumsna .rfn-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+}
+
 .report-forumsna .rfn-toggle {
     margin: 0;
     font-size: .88rem;
@@ -447,6 +453,17 @@
 .rfn-credit {
     margin: 0 0 1rem;
     text-align: end;
+}
+
+/* Category overview. */
+.report-forumsna-category .rfn-table th[scope="row"] {
+    font-weight: normal;
+}
+
+.report-forumsna-category .rfn-courselist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

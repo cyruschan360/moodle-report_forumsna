@@ -36,4 +36,14 @@ $capabilities = [
         ],
         'clonepermissionsfrom' => 'report/participation:view',
     ],
+
+    // The overview of a course category. Each course in it is only shown to people who can view its own report.
+    'report/forumsna:viewcategory' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_COURSECAT,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
 ];

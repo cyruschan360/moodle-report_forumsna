@@ -19,6 +19,7 @@ namespace report_forumsna;
 use core\context\course as context_course;
 use core\context\coursecat as context_coursecat;
 
+#[\PHPUnit\Framework\Attributes\CoversFunction('report_forumsna_extend_navigation_category_settings')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('report_forumsna_extend_navigation_course')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('report_forumsna_page_type_list')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('report_forumsna_supports_logstore')]
@@ -29,6 +30,7 @@ use core\context\coursecat as context_coursecat;
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     ::report_forumsna_extend_navigation_category_settings
  * @covers     ::report_forumsna_extend_navigation_course
  * @covers     ::report_forumsna_page_type_list
  * @covers     ::report_forumsna_supports_logstore
@@ -52,6 +54,18 @@ final class lib_test extends \advanced_testcase {
     private function report_node(\stdClass $course) {
         $navigation = \navigation_node::create('Reports');
         report_forumsna_extend_navigation_course($navigation, $course, context_course::instance($course->id));
+        return $navigation->get('report_forumsna', \navigation_node::TYPE_SETTING);
+    }
+
+    /**
+     * Runs the navigation callback for a category and returns the node it added, if any.
+     *
+     * @param \core_course_category $category The category.
+     * @return \navigation_node|false
+     */
+    private function category_node(\core_course_category $category) {
+        $navigation = \navigation_node::create('Category');
+        report_forumsna_extend_navigation_category_settings($navigation, context_coursecat::instance($category->id));
         return $navigation->get('report_forumsna', \navigation_node::TYPE_SETTING);
     }
 
@@ -131,6 +145,60 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
+     * Managers get a link to the category overview in the category's navigation; teachers of its courses do not.
+     */
+    public function test_extend_navigation_category_settings(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $category = $gen->create_category();
+        $course = $gen->create_course(['category' => $category->id]);
+
+        $manager = $gen->create_user();
+        $gen->role_assign('manager', $manager->id, context_coursecat::instance($category->id)->id);
+        $this->setUser($manager);
+        $node = $this->category_node($category);
+        $this->assertInstanceOf(\navigation_node::class, $node);
+        $this->assertSame(get_string('pluginname', 'report_forumsna'), $node->text);
+        $this->assertSame(
+            (new \core\url('/report/forumsna/category.php', ['id' => $category->id]))->out(false),
+            $node->action->out(false)
+        );
+
+        $this->setUser($gen->create_and_enrol($course, 'editingteacher'));
+        $this->assertFalse($this->category_node($category));
+    }
+
+    /**
+     * By default, only managers can view the category overview: teachers see their own courses' reports.
+     */
+    public function test_viewcategory_capability_defaults(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $category = $gen->create_category();
+        $context = context_coursecat::instance($category->id);
+        $course = $gen->create_course(['category' => $category->id]);
+
+        $categorymanager = $gen->create_user();
+        $gen->role_assign('manager', $categorymanager->id, $context->id);
+        $sitemanager = $gen->create_user();
+        $gen->role_assign('manager', $sitemanager->id, \core\context\system::instance()->id);
+        $this->assertTrue(has_capability('report/forumsna:viewcategory', $context, $categorymanager));
+        $this->assertTrue(has_capability('report/forumsna:viewcategory', $context, $sitemanager));
+
+        $coursecreator = $gen->create_user();
+        $gen->role_assign('coursecreator', $coursecreator->id, $context->id);
+        $refused = [
+            'editing teacher' => $gen->create_and_enrol($course, 'editingteacher'),
+            'non-editing teacher' => $gen->create_and_enrol($course, 'teacher'),
+            'course creator' => $coursecreator,
+            'student' => $gen->create_and_enrol($course, 'student'),
+        ];
+        foreach ($refused as $who => $user) {
+            $this->assertFalse(has_capability('report/forumsna:viewcategory', $context, $user), $who);
+        }
+    }
+
+    /**
      * Every cache area has a name for the cache administration page, and the network cache is shared by all users.
      */
     public function test_cache_definitions(): void {
@@ -150,7 +218,10 @@ final class lib_test extends \advanced_testcase {
      */
     public function test_page_type_list(): void {
         $types = report_forumsna_page_type_list('report-forumsna-index', null, null);
-        $this->assertSame(['*', 'report-*', 'report-forumsna-*', 'report-forumsna-index'], array_keys($types));
+        $this->assertSame(
+            ['*', 'report-*', 'report-forumsna-*', 'report-forumsna-index', 'report-forumsna-category'],
+            array_keys($types)
+        );
         foreach ($types as $type => $label) {
             $this->assertNotEmpty($label, $type);
         }

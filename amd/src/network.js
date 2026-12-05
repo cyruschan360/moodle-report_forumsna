@@ -27,7 +27,7 @@ import Templates from 'core/templates';
 import Notification from 'core/notification';
 import NetworkGraph from 'report_forumsna/graph';
 import {computeLayout} from 'report_forumsna/layout';
-import {allEdges, computeStats, formatDensity} from 'report_forumsna/stats';
+import {allEdges, computeBridging, computeStats, formatPercent} from 'report_forumsna/stats';
 
 /** @type {number} Milliseconds per week when playing. */
 const PLAY_INTERVAL = 700;
@@ -53,6 +53,8 @@ const STRING_KEYS = [
     {key: 'repliesposted'},
     {key: 'repliesreceived'},
     {key: 'peersconnected'},
+    {key: 'bridging'},
+    {key: 'percentvalue', param: '[[value]]'},
     {key: 'activedaysto', param: '[[week]]'},
     {key: 'sparkbar', param: {week: '[[week]]', days: '[[days]]'}},
     {key: 'sparkcaption'},
@@ -107,6 +109,7 @@ class Report {
         this.selected = null;
         this.focused = null;
         this.stats = computeStats(network, this.week);
+        this.bridging = null;
         this.renderToken = 0;
         this.playTimer = null;
         this.liveTimer = null;
@@ -127,6 +130,7 @@ class Report {
             slider: find('[data-action="week"]'),
             play: find('[data-action="play"]'),
             colour: find('[data-action="colour"]'),
+            direction: find('[data-action="direction"]'),
         };
         this.table = document.getElementById(`${root.id}-table`);
         this.tableRows = new Map();
@@ -135,6 +139,8 @@ class Report {
                 this.tableRows.set(Number(row.dataset.node), row);
             });
         }
+        const download = document.getElementById(`${root.id}-download`);
+        this.downloadWeek = download ? download.querySelector('input[name="week"]') : null;
         this.hint = this.regions.detail ? [...this.regions.detail.childNodes].map((node) => node.cloneNode(true)) : [];
         this.order = this.keyboardOrder();
         this.graph = this.regions.graph ? this.createGraph() : null;
@@ -165,6 +171,7 @@ class Report {
      * Starts the report: draws the network for the starting week and enables the controls.
      */
     start() {
+        this.bridging = this.computeBridging();
         if (this.graph) {
             this.graph.update(this.stats);
             this.graph.settle();
@@ -178,7 +185,7 @@ class Report {
      * Wires up the controls.
      */
     bindControls() {
-        const {slider, play, colour, graph} = this.regions;
+        const {slider, play, colour, direction, graph} = this.regions;
         if (slider) {
             slider.disabled = false;
             slider.addEventListener('input', () => {
@@ -193,6 +200,10 @@ class Report {
         if (colour) {
             colour.disabled = false;
             colour.addEventListener('change', () => this.setColourByGroup(colour.checked));
+        }
+        if (direction) {
+            direction.disabled = false;
+            direction.addEventListener('change', () => this.setShowDirection(direction.checked));
         }
         this.root.querySelectorAll('[data-action="zoomin"], [data-action="zoomout"], [data-action="fit"]').forEach((button) => {
             button.disabled = !this.graph;
@@ -235,8 +246,12 @@ class Report {
         this.frame = window.requestAnimationFrame(() => {
             this.frame = null;
             this.stats = computeStats(this.network, this.week);
+            this.bridging = this.computeBridging();
             if (this.graph) {
                 this.graph.update(this.stats);
+            }
+            if (this.downloadWeek) {
+                this.downloadWeek.value = String(this.displayWeek(this.week));
             }
             this.updateText();
             this.updateTable();
@@ -246,13 +261,33 @@ class Report {
     }
 
     /**
+     * Computes the bridging scores for the week. Like the server, only when the diagram is drawn:
+     * the table has no bridging column otherwise.
+     *
+     * @returns {Array<number|null>|null}
+     */
+    computeBridging() {
+        return this.graph ? computeBridging(this.network, this.stats) : null;
+    }
+
+    /**
+     * Formats a percentage in the user's language.
+     *
+     * @param {number} value The value in percent.
+     * @returns {string}
+     */
+    percent(value) {
+        return fill(this.strings.percentvalue, {value: formatPercent(value, this.strings.decsep)});
+    }
+
+    /**
      * Updates the KPIs, week label and accessible labels.
      */
     updateText() {
         const {stats, strings, regions} = this;
         const week = this.displayWeek(this.week);
         regions.connections.textContent = String(stats.connections);
-        regions.density.textContent = `${formatDensity(stats.density, strings.decsep)}%`;
+        regions.density.textContent = this.percent(stats.density);
         regions.flagged.textContent = String(stats.flagged);
         if (regions.weekLabel) {
             regions.weekLabel.textContent = fill(strings.weekn, {week});
@@ -288,6 +323,8 @@ class Report {
                 const column = cell.dataset.col;
                 if (column === 'status') {
                     cell.querySelector('.rfn-badge').hidden = !s.flagged;
+                } else if (column === 'bridging') {
+                    cell.textContent = this.bridging ? this.percent(this.bridging[idx]) : '';
                 } else if (column in s) {
                     cell.textContent = String(s[column]);
                 }
@@ -352,6 +389,9 @@ class Report {
             {label: strings.repliesreceived, value: s.received},
             {label: strings.peersconnected, value: s.degree},
         ];
+        if (this.bridging && !node.tutor) {
+            rows.push({label: strings.bridging, value: this.percent(this.bridging[idx])});
+        }
         const active = node.active || [];
         const hasactivity = !!network.activity && !node.tutor;
         if (hasactivity) {
@@ -390,6 +430,17 @@ class Report {
         }
         if (this.regions.legend) {
             this.regions.legend.classList.toggle('rfn-legend-plain', !enabled);
+        }
+    }
+
+    /**
+     * Turns the reply arrows on or off.
+     *
+     * @param {boolean} enabled Whether to show who replies to whom.
+     */
+    setShowDirection(enabled) {
+        if (this.graph) {
+            this.graph.setShowDirection(enabled);
         }
     }
 
