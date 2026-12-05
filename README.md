@@ -66,13 +66,18 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
   - **Cohort:** the students in one cohort. The menu lists the site and category cohorts with members in the course.
   - **Colour by tutorial group**, a switch on the diagram.
   - **Show who replies to whom**, a switch that adds arrows to the lines: an arrow points at the person who was replied to.
+- **Find a student**, a search field above the diagram: type part of a name to ring the people who match, fade everyone else, and show only their rows in the table. Press Enter to select the first of them.
 - **The table**, under **Show as table**, with the same figures for every student. **Download** it as CSV, Excel, ODS or any other format your site offers, for the week on the slider.
 - **A category overview** for programme leaders: every course in a category at its current week, and the students flagged in two or more of them. See [Category overview](#category-overview).
 - **Weekly summaries** for tutors who ask for them: a message every Monday listing the students to check in with. See [Weekly summaries](#weekly-summaries).
 
 | Select a student | Replay the early weeks |
 |---|---|
-| ![A flagged student selected, with the detail card showing their replies, peers and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and more students flagged](docs/screenshots/early-weeks.png) |
+| ![A flagged student selected, with the detail card showing their replies, peers, bridging score and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and fewer students flagged](docs/screenshots/early-weeks.png) |
+| **Find a student** | **Show who replies to whom** |
+| ![A search for "keiko" rings Keiko Tanaka in the diagram and fades everyone else](docs/screenshots/find-student.png) | ![Arrows on the replies of a selected student who links the tutorial groups](docs/screenshots/reply-arrows.png) |
+
+![The table under "Show as table", with a Bridging column and a Download button below it](docs/screenshots/table.png)
 
 ## Requirements
 
@@ -214,7 +219,7 @@ $CFG->forced_plugin_settings = [
 1. Open a course and go to **More › Reports › Forum SNA**.
 2. To focus on part of the course, choose from the **Forum**, **Group** and **Cohort** menus above the report.
 3. Drag the week slider, or press play, to see how the network grew over the course.
-4. Click a node, or a name in the table, to see that student's figures.
+4. Click a node, or a name in the table, to see that student's figures. To find someone, type part of their name in **Find a student**, then press Enter to select them; press Escape to clear the search.
 5. Turn on **Show who replies to whom** to see the direction of the replies.
 6. Open **Show as table** to see the same information as an accessible table. To save it, choose a format under the table and select **Download**. The file is for the week on the slider, with the forum, group and cohort chosen in the menus.
 7. To get the flagged students by message every week, select **Email me a weekly summary**.
@@ -233,6 +238,8 @@ The overview lists the courses of the category and its subcategories, each at it
 
 By default it shows the courses **in progress**: started, and with no end date or one still to come. Choose **All** in the **Courses** menu to include the others. Both tables can be downloaded.
 
+![The category overview: four courses with their figures, then three students flagged in two or more courses](docs/screenshots/category-overview.png)
+
 A course is only listed if you can see its report. If you only see some of its groups, because it uses separate groups and you can't access all groups, it is listed without figures: open its report for your groups' figures. Above the **Largest category overview** setting, the overview links to the subcategories instead.
 
 ### Weekly summaries
@@ -243,6 +250,8 @@ Select **Email me a weekly summary** on a course's report to get, every week, a 
 - It only comes when someone is flagged, and only while the course is in progress.
 - If you lose access to the report, for example when your enrolment ends, summaries stop; they start again if your access comes back.
 
+![A weekly summary in Moodle's notifications: five students, each with the reason they are flagged](docs/screenshots/weekly-summary.png)
+
 ### Keyboard use
 
 Tab to the diagram, then:
@@ -252,6 +261,8 @@ Tab to the diagram, then:
 | Arrow keys | Move between people |
 | Enter or Space | Select |
 | Escape | Clear the selection |
+
+In **Find a student**, Enter selects the first person found and Escape clears the search.
 | `+`, `-`, `0` | Zoom in, zoom out, fit to view |
 
 A screen reader announces each person and each week change.
@@ -319,7 +330,7 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
 
 - **Colour is never the only cue.** Group names appear in the legend, the tooltip, the detail card and the table, and flags carry a "Check in" label.
 - **Colour-blind safe palettes.** The group colours and the flag red were checked for common colour-vision deficiencies, with separate colours for dark mode.
-- **Keyboard and screen readers.** The diagram can be used from the keyboard, and announces changes through a live region.
+- **Keyboard and screen readers.** The diagram can be used from the keyboard, and announces changes through a live region, including how many people a search finds.
 - **Reduced motion.** Animations are turned off when the user's system asks for reduced motion.
 
 ## Translating
@@ -508,7 +519,7 @@ Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle
 | `tests/event/*_test.php` | The view, download and category overview events, their URLs and their validation. |
 | `tests/lib_test.php` | The course and category navigation links, default permissions, block page types, supported log stores and the cache definition. |
 | `tests/privacy/provider_test.php` | The privacy API: metadata, contexts, users, export and the three kinds of deletion. |
-| `tests/behat/report_forumsna.feature` | The whole page: figures, navigation, permissions, groups, the forum, group and cohort menus, notices, table-only mode, the credit link, bridging, the download form, the week slider and the reply arrows. |
+| `tests/behat/report_forumsna.feature` | The whole page: figures, navigation, permissions, groups, the forum, group and cohort menus, notices, table-only mode, the credit link, bridging, the download form, the week slider, the reply arrows and finding a student. |
 | `tests/behat/category.feature` | The category overview: figures, students flagged in several courses, courses not in progress, navigation and permissions. |
 | `tests/behat/summaries.feature` | Subscribing and unsubscribing, the setting, and a summary arriving as a notification. |
 

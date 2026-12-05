@@ -42,6 +42,7 @@ Forum SNA is a course report that applies social network analysis (SNA) to a cou
 - Selecting a student shows their replies posted and received, peers connected, bridging score, active days, a weekly activity sparkline, and links to their profile and forum posts.
 - *Bridging* is each student's betweenness centrality among the students: the share of shortest reply paths between other students that pass through them. It finds students who link others together.
 - A switch adds arrows showing who replies to whom.
+- A **Find a student** field rings the people whose name matches what you type, in the diagram and the table.
 - The table can be downloaded in any data format the site offers (CSV, Excel, ODS and more), for the week on the slider.
 
 **For programme leaders: the category overview**
@@ -105,17 +106,21 @@ Maintained by Gigantic Work. For institutional deployment, custom report exports
 
 ## Screenshots
 
-Upload these from `docs/screenshots/`, in this order, so the network comes first. Use the caption wherever a caption can be given, and the alt text wherever the image is shown on the web, such as the plugin page.
+Upload these from `docs/screenshots/`, in this order, so the network comes first. Use the caption wherever a caption can be given, and the alt text wherever the image is shown on the web, such as the plugin page. They come from a demo course: the names are made up.
 
 | # | File | Caption | Alt text |
 |---|---|---|---|
-| 1 | `forum-network.png` | The forum network of a course, coloured by tutorial group, with flagged students in red. | Forum SNA report: headline figures above a network diagram of students around a Tutor node, coloured by tutorial group, with flagged students in red. |
-| 2 | `student-detail.png` | Selecting a student shows their replies, peer connections and weekly active days. | A flagged student selected in the network, with a detail card listing replies posted and received, peers connected, active days and a weekly sparkline. |
-| 3 | `early-weeks.png` | The week slider replays the course: here, the network at week 6. | The same network at week 6, with fewer connections and more students flagged. |
-| 4 | `table.png` | The same information as an accessible table. | A table listing each student's group, replies posted and received, peers connected, active days and check-in status. |
-| 5 | `dark-mode.png` | The report in dark mode, on themes that support it. | The Forum SNA report in dark mode, with its dark-mode palette. |
+| 1 | `forum-network.png` | The forum network of a course, coloured by tutorial group, with flagged students in red. | Forum SNA report: a search field and two switches above a network diagram of 24 students around a Tutor node, coloured by tutorial group, with five flagged students in red, and the headline figures beside it. |
+| 2 | `student-detail.png` | Selecting a student shows their replies, peer connections, bridging score and weekly active days. | A flagged student selected in the network, with a detail card listing replies posted and received, peers connected, bridging, active days and a weekly sparkline that stops after week 9. |
+| 3 | `reply-arrows.png` | Arrows show who replies to whom. This student links the tutorial groups. | The network with arrows on its lines, and a selected student whose highlighted replies reach every tutorial group, with a bridging score of 13% in the detail card. |
+| 4 | `find-student.png` | Find a student: type part of a name to ring them in the diagram. | The search field holds "keiko"; Keiko Tanaka is ringed and labelled in the diagram, the lines to and from that node stay clear, and everyone else is faded. |
+| 5 | `early-weeks.png` | The week slider replays the course: here, the network at week 6. | The same network at week 6, with fewer connections and three students flagged instead of five. |
+| 6 | `table.png` | The same information as an accessible table, ready to download. | A table listing each student's group, replies posted and received, peers connected, bridging, active days and check-in status, with a download form below it. |
+| 7 | `category-overview.png` | The category overview, for programme leaders. | Forum SNA for a category: four courses in progress with their week, students, connections, density, students flagged and share flagged, then three students flagged in two or more courses, with links to those courses. |
+| 8 | `weekly-summary.png` | A weekly summary, for tutors who ask for one. | A Moodle notification titled "Students to check in with in Cell biology: 5", listing five students with the reason each is flagged, the flagging rule, and a link to the report. |
+| 9 | `dark-mode.png` | The report in dark mode, on themes that support it. | The Forum SNA report in dark mode, with its dark-mode palette. |
 
-All five are PNG files, 2080 pixels wide.
+All are PNG files, about 2,000 pixels wide.
 
 ## Release notes for 1.0.0
 
@@ -124,13 +129,12 @@ First stable release, for Moodle 4.5 to 5.3.
 - Download the table in any data format the site offers.
 - *Bridging* (betweenness centrality), to find students who link others together.
 - Arrows showing who replies to whom.
+- **Find a student**: a search field that highlights students by name.
 - A category overview for programme leaders, with the students flagged in several courses.
 - Weekly summaries of flagged students, for tutors who subscribe.
 - Strings ready for translation in AMOS.
 
 Upgrading from 0.2.0 creates the plugin's first database table, for summary subscriptions. Sites with 0.1.0, *Forum interaction network* (`report_forumnetwork`), should uninstall it, then install Forum SNA as a new plugin. See `CHANGES.md` for everything in this release.
-
-The screenshots show the report as of 0.2.0: the new switch, download form, Bridging column and category overview are not in them yet.
 
 ## Before submitting
 
