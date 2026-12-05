@@ -14,14 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
 use core\context\course as context_course;
 
 /**
  * Puts the report together for one viewer, group and forum selection.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -125,8 +125,8 @@ final class report {
         $scope = $this->data->get_forum_scope($forums);
         $studentroles = course_data::get_student_role_ids();
 
-        $ttl = (int) get_config('report_forumnetwork', 'cachettl');
-        $cache = \cache::make('report_forumnetwork', 'network');
+        $ttl = (int) get_config('report_forumsna', 'cachettl');
+        $cache = \cache::make('report_forumsna', 'network');
         $key = $this->cache_key($scope, $studentroles);
         $now = \core\di::get(\core\clock::class)->time();
 
@@ -201,7 +201,7 @@ final class report {
         $network = network_builder::build(
             $students,
             $tutorids,
-            get_string('tutor', 'report_forumnetwork'),
+            get_string('tutor', 'report_forumsna'),
             array_map(static function (array $row): array {
                 return ['fromid' => $row[0], 'toid' => $row[1], 'created' => $row[2]];
             }, $replies),

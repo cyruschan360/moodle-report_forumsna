@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
 /**
  * Builds the forum interaction network and computes its statistics.
@@ -31,7 +31,7 @@ namespace report_forumnetwork\local;
  *  - nodes: [{tutor, name, group, people?, active?, profileurl?, postsurl?}]
  *  - replies: [[fromnode, tonode, weekindex, count]]
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

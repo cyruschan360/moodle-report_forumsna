@@ -15,7 +15,7 @@
     along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
-    @template report_forumnetwork/detail
+    @template report_forumsna/detail
 
     Details of the selected person, rendered by JavaScript in the side panel.
 
@@ -59,10 +59,10 @@
 <div class="rfn-card">
     <div class="rfn-card-head">
         <strong class="rfn-card-name">{{name}}</strong>
-        {{#flagged}}<span class="rfn-flag">{{#str}}checkin, report_forumnetwork{{/str}}</span>{{/flagged}}
+        {{#flagged}}<span class="rfn-flag">{{#str}}checkin, report_forumsna{{/str}}</span>{{/flagged}}
     </div>
     {{#groupname}}<div class="rfn-card-group small text-muted">{{groupname}}</div>{{/groupname}}
-    {{#tutor}}<div class="rfn-card-group small text-muted">{{#str}}tutorpeople, report_forumnetwork, {{people}}{{/str}}</div>{{/tutor}}
+    {{#tutor}}<div class="rfn-card-group small text-muted">{{#str}}tutorpeople, report_forumsna, {{people}}{{/str}}</div>{{/tutor}}
     <dl class="rfn-card-grid">
         {{#rows}}
         <dt>{{label}}</dt>
@@ -79,9 +79,9 @@
     {{/hasactivity}}
     {{^tutor}}
     <div class="rfn-card-links small">
-        <a href="{{profileurl}}">{{#str}}viewprofile, report_forumnetwork{{/str}}</a>
+        <a href="{{profileurl}}">{{#str}}viewprofile, report_forumsna{{/str}}</a>
         <span aria-hidden="true">·</span>
-        <a href="{{postsurl}}">{{#str}}viewposts, report_forumnetwork{{/str}}</a>
+        <a href="{{postsurl}}">{{#str}}viewposts, report_forumsna{{/str}}</a>
     </div>
     {{/tutor}}
 </div>

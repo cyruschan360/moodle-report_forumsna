@@ -14,17 +14,17 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumnetwork\local\links::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumsna\local\links::class)]
 /**
  * Tests for the external links.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \report_forumnetwork\local\links
+ * @covers     \report_forumsna\local\links
  */
 final class links_test extends \advanced_testcase {
     /**
@@ -33,7 +33,7 @@ final class links_test extends \advanced_testcase {
     public function test_tracked(): void {
         $this->assertSame(
             'https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/' .
-                '?utm_source=moodle&utm_medium=plugin&utm_campaign=report_forumnetwork&utm_content=report',
+                '?utm_source=moodle&utm_medium=plugin&utm_campaign=report_forumsna&utm_content=report',
             links::tracked(links::GUIDE, 'report')
         );
     }

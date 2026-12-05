@@ -14,21 +14,21 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\output;
+namespace report_forumsna\output;
 
-use report_forumnetwork\local\network_builder;
-use report_forumnetwork\local\thresholds;
-use report_forumnetwork\local\week_range;
+use report_forumsna\local\network_builder;
+use report_forumsna\local\thresholds;
+use report_forumsna\local\week_range;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumnetwork\output\network_report::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumsna\output\network_report::class)]
 /**
  * Tests for the report widget.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \report_forumnetwork\output\network_report
+ * @covers     \report_forumsna\output\network_report
  */
 final class network_report_test extends \advanced_testcase {
     /** @var int Week window start used by the fixtures. */
@@ -77,7 +77,7 @@ final class network_report_test extends \advanced_testcase {
     private function export(array $network, bool $graphenabled = true, bool $showcredit = true): array {
         global $PAGE;
         $widget = new network_report($network, 'C1 · 2 students · All forums', $graphenabled, $showcredit);
-        $this->assertSame('report_forumnetwork/report', $widget->get_template_name($PAGE->get_renderer('core')));
+        $this->assertSame('report_forumsna/report', $widget->get_template_name($PAGE->get_renderer('core')));
         return $widget->export_for_template($PAGE->get_renderer('core'));
     }
 
@@ -97,7 +97,7 @@ final class network_report_test extends \advanced_testcase {
         $this->assertSame([
             ['index' => 1, 'name' => 'Ada', 'groupname' => 'Tutorial A', 'sent' => 1, 'received' => 1, 'degree' => 2,
                 'recent' => 0, 'total' => 0, 'flagged' => true],
-            ['index' => 2, 'name' => 'Bea', 'groupname' => get_string('nogroup', 'report_forumnetwork'), 'sent' => 1,
+            ['index' => 2, 'name' => 'Bea', 'groupname' => get_string('nogroup', 'report_forumsna'), 'sent' => 1,
                 'received' => 0, 'degree' => 1, 'recent' => 0, 'total' => 0, 'flagged' => true],
         ], $data['rows']);
         $this->assertSame(['connections' => 2, 'density' => '67', 'flagged' => 2], $data['kpis']);
@@ -206,13 +206,13 @@ final class network_report_test extends \advanced_testcase {
 
         $this->assertSame(3, $data['week']['current']);
         $this->assertSame(6, $data['week']['count']);
-        $this->assertSame(get_string('weekn', 'report_forumnetwork', 11), $data['week']['label']);
-        $this->assertSame(get_string('weekvaluetext', 'report_forumnetwork', (object) [
+        $this->assertSame(get_string('weekn', 'report_forumsna', 11), $data['week']['label']);
+        $this->assertSame(get_string('weekvaluetext', 'report_forumsna', (object) [
             'week' => 11,
             'date' => userdate(self::START + 2 * WEEKSECS, get_string('strftimedateshort', 'langconfig')),
         ]), $data['week']['valuetext']);
-        $this->assertSame(get_string('tablecaption', 'report_forumnetwork', 11), $data['week']['tablecaption']);
-        $graphlabel = get_string('graphlabel', 'report_forumnetwork', (object) ['week' => 11, 'flagged' => 2]);
+        $this->assertSame(get_string('tablecaption', 'report_forumsna', 11), $data['week']['tablecaption']);
+        $graphlabel = get_string('graphlabel', 'report_forumsna', (object) ['week' => 11, 'flagged' => 2]);
         $this->assertSame($graphlabel, $data['graphlabel']);
         $this->assertSame(1, $data['kpis']['connections']);
     }
@@ -264,7 +264,7 @@ final class network_report_test extends \advanced_testcase {
     public function test_render(): void {
         global $PAGE;
         $this->resetAfterTest();
-        $PAGE->set_url('/report/forumnetwork/index.php', ['id' => SITEID]);
+        $PAGE->set_url('/report/forumsna/index.php', ['id' => SITEID]);
         $PAGE->set_context(\core\context\system::instance());
         $network = $this->network([[1, '<img src=x>', -1], [2, 'Bea', -1]], [], [[1, 2, self::START]]);
         $renderer = $PAGE->get_renderer('core');

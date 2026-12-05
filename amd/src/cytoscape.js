@@ -21,7 +21,7 @@
  */
 
 /**
- * Cytoscape.js 3.35.0 (https://js.cytoscape.org/), MIT licence, bundled for report_forumnetwork.
+ * Cytoscape.js 3.35.0 (https://js.cytoscape.org/), MIT licence, bundled for report_forumsna.
  *
  * Description of import into Moodle:
  *
@@ -30,8 +30,8 @@
  * - Copy package/dist/cytoscape.umd.js to amd/src/cytoscape.js, keeping the licence
  *   comment above and this note.
  * - Update the version in thirdpartylibs.xml and README.md.
- * - Rebuild with: npx grunt amd --root=report/forumnetwork
- *   (the build names the UMD define() call report_forumnetwork/cytoscape).
+ * - Rebuild with: npx grunt amd --root=report/forumsna
+ *   (the build names the UMD define() call report_forumsna/cytoscape).
  * - No changes are made to the library code.
  */
 

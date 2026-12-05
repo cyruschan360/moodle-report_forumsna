@@ -1,9 +1,20 @@
 # Changes
 
-## Unreleased
+## 0.2.0 (2026-12-05)
+
+### Renamed
+
+- The plugin is now **Forum SNA**, component `report_forumsna`. It was *Forum interaction network*, `report_forumnetwork`.
+  - Moodle treats it as a new plugin: settings and role overrides are not carried over. See *Upgrading › From 0.1.0* in the README.
+  - The capability is now `report/forumsna:view`, and the report is at `/report/forumsna/index.php`.
+  - The view event is now called *Forum SNA report viewed*.
+- The GitHub repository is now `cyruschan360/moodle-report_forumsna`, following the plugins directory's naming.
 
 ### Documentation
 
+- README: the plugin page at <https://gigantic.work/plugins/forum-sna/>, a roadmap, and an *Institutional Support & Custom Extensions* section. The GitHub Sponsor button links to the same page.
+- The text and screenshots for the Moodle plugins directory listing, in `docs/plugin-directory-listing.md`.
+- Release ZIPs made with `git archive` leave out `.github` and `docs`.
 - README: a full installation guide (plugins directory, ZIP upload including GitHub ZIPs, git, manual copy, browser or command-line finish), set-up checklists for the site and for each course, scripted settings, upgrading, uninstalling, troubleshooting, and how to set up a test environment.
 
 ### Fixes

@@ -14,19 +14,19 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
 use core\context\course as context_course;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumnetwork\local\report::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumsna\local\report::class)]
 /**
  * Tests for the report and its cache.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \report_forumnetwork\local\report
+ * @covers     \report_forumsna\local\report
  */
 final class report_test extends \advanced_testcase {
     /** @var int Course start date. */
@@ -247,7 +247,7 @@ final class report_test extends \advanced_testcase {
      */
     public function test_cache(): void {
         $f = $this->create_fixture();
-        set_config('cachettl', 300, 'report_forumnetwork');
+        set_config('cachettl', 300, 'report_forumsna');
         $first = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
 
         $this->add_reply($f);
@@ -268,7 +268,7 @@ final class report_test extends \advanced_testcase {
      */
     public function test_cache_expiry_boundary(): void {
         $f = $this->create_fixture();
-        set_config('cachettl', 300, 'report_forumnetwork');
+        set_config('cachettl', 300, 'report_forumsna');
         $network = fn(): array => (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
         $network();
         $this->add_reply($f);
@@ -284,7 +284,7 @@ final class report_test extends \advanced_testcase {
      */
     public function test_cache_shared_by_equal_viewers(): void {
         $f = $this->create_fixture();
-        set_config('cachettl', 300, 'report_forumnetwork');
+        set_config('cachettl', 300, 'report_forumsna');
         $teacher2 = $this->getDataGenerator()->create_and_enrol($f->course, 'editingteacher');
         (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
         $this->add_reply($f);
@@ -301,7 +301,7 @@ final class report_test extends \advanced_testcase {
      */
     public function test_cache_keeps_notices(): void {
         $f = $this->create_fixture();
-        set_config('cachettl', 300, 'report_forumnetwork');
+        set_config('cachettl', 300, 'report_forumsna');
         set_config('enabled_stores', '', 'tool_log');
         get_log_manager(true);
         $report = new report($f->course, $f->context, (int) $f->teacher->id, 0, 0);
@@ -325,7 +325,7 @@ final class report_test extends \advanced_testcase {
      */
     public function test_cache_current_week(): void {
         $f = $this->create_fixture();
-        set_config('cachettl', 3600, 'report_forumnetwork');
+        set_config('cachettl', 3600, 'report_forumsna');
         $this->clock->set_to(self::START + 2 * WEEKSECS - MINSECS);
         $first = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
         $this->assertSame(2, $first['weeks']['current']);
@@ -342,7 +342,7 @@ final class report_test extends \advanced_testcase {
      */
     public function test_cache_disabled(): void {
         $f = $this->create_fixture();
-        set_config('cachettl', 0, 'report_forumnetwork');
+        set_config('cachettl', 0, 'report_forumsna');
         (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
         $this->add_reply($f);
         $network = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
@@ -354,9 +354,9 @@ final class report_test extends \advanced_testcase {
      */
     public function test_thresholds_not_cached(): void {
         $f = $this->create_fixture();
-        set_config('cachettl', 300, 'report_forumnetwork');
+        set_config('cachettl', 300, 'report_forumsna');
         (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
-        set_config('connectionthreshold', 5, 'report_forumnetwork');
+        set_config('connectionthreshold', 5, 'report_forumsna');
         $network = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
         $this->assertSame(5, $network['thresholds']['connections']);
     }
@@ -367,7 +367,7 @@ final class report_test extends \advanced_testcase {
     public function test_cache_respects_permissions(): void {
         global $DB;
         $f = $this->create_fixture();
-        set_config('cachettl', 300, 'report_forumnetwork');
+        set_config('cachettl', 300, 'report_forumsna');
         $ta2 = $this->getDataGenerator()->create_and_enrol($f->course, 'teacher');
         $roleid = $DB->get_field('role', 'id', ['shortname' => 'teacher']);
         assign_capability('mod/forum:readprivatereplies', CAP_PROHIBIT, $roleid, $f->context->id);

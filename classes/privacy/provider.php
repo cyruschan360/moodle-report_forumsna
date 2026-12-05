@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\privacy;
+namespace report_forumsna\privacy;
 
 /**
  * Privacy provider: the report stores no personal data of its own.
@@ -22,7 +22,7 @@ namespace report_forumnetwork\privacy;
  * It reads forum posts, enrolments, groups and the standard log at view time,
  * all of which are covered by their own components' privacy providers.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

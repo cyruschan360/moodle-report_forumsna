@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
 /**
  * The rule that decides which students are flagged for a check-in.
@@ -22,7 +22,7 @@ namespace report_forumnetwork\local;
  * A student is flagged when they are connected to this many people or fewer,
  * or were active on this many days or fewer over the last few weeks.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -55,7 +55,7 @@ final class thresholds {
      * @return self
      */
     public static function from_config(): self {
-        $config = get_config('report_forumnetwork');
+        $config = get_config('report_forumsna');
         return new self(
             (int) ($config->connectionthreshold ?? 2),
             (int) ($config->activitythreshold ?? 2),

@@ -15,11 +15,11 @@
     along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
-    @template report_forumnetwork/report
+    @template report_forumsna/report
 
-    The forum interaction network: KPI tiles, the network diagram, the week slider
+    Forum SNA: KPI tiles, the network diagram, the week slider
     and an accessible table. The KPIs and table are rendered for the starting week;
-    the AMD module report_forumnetwork/network makes them interactive.
+    the AMD module report_forumsna/network makes them interactive.
 
     Context variables required for this template:
     * uniqid - Unique id for this instance.
@@ -61,17 +61,17 @@
         "credit": {"homeurl": "https://gigantic.work/", "guideurl": "https://gigantic.work/tutorials/"}
     }
 }}
-<section class="report-forumnetwork card mb-3{{^graphenabled}} rfn-nograph{{/graphenabled}}" id="{{uniqid}}"
-        data-region="report-forumnetwork" data-network="{{networkjson}}" aria-labelledby="{{uniqid}}-title">
+<section class="report-forumsna card mb-3{{^graphenabled}} rfn-nograph{{/graphenabled}}" id="{{uniqid}}"
+        data-region="report-forumsna" data-network="{{networkjson}}" aria-labelledby="{{uniqid}}-title">
     <div class="rfn-top">
         <div class="rfn-titles">
-            <h2 class="rfn-title" id="{{uniqid}}-title">{{#str}}pluginname, report_forumnetwork{{/str}}</h2>
+            <h2 class="rfn-title" id="{{uniqid}}-title">{{#str}}pluginname, report_forumsna{{/str}}</h2>
             <span class="rfn-subtitle">{{subtitle}}</span>
         </div>
         {{#graphenabled}}
         <div class="form-check rfn-toggle">
             <input class="form-check-input" type="checkbox" id="{{uniqid}}-colour" data-action="colour" checked disabled>
-            <label class="form-check-label" for="{{uniqid}}-colour">{{#str}}colourbygroup, report_forumnetwork{{/str}}</label>
+            <label class="form-check-label" for="{{uniqid}}-colour">{{#str}}colourbygroup, report_forumsna{{/str}}</label>
         </div>
         {{/graphenabled}}
     </div>
@@ -80,32 +80,32 @@
         <div class="rfn-graphwrap">
             <div class="rfn-graph" data-region="graph" tabindex="0" role="application"
                 aria-label="{{graphlabel}}" aria-describedby="{{uniqid}}-graphhelp"></div>
-            <p class="rfn-visually-hidden" id="{{uniqid}}-graphhelp">{{#str}}graphhelp, report_forumnetwork{{/str}}</p>
-            <noscript><p class="rfn-noscript">{{#str}}noscript, report_forumnetwork{{/str}}</p></noscript>
+            <p class="rfn-visually-hidden" id="{{uniqid}}-graphhelp">{{#str}}graphhelp, report_forumsna{{/str}}</p>
+            <noscript><p class="rfn-noscript">{{#str}}noscript, report_forumsna{{/str}}</p></noscript>
             <div class="rfn-tooltip" data-region="tooltip" hidden></div>
-            <div class="rfn-zoom" role="group" aria-label="{{#str}}fitview, report_forumnetwork{{/str}}">
+            <div class="rfn-zoom" role="group" aria-label="{{#str}}fitview, report_forumsna{{/str}}">
                 <button type="button" class="btn btn-sm btn-secondary" data-action="zoomin" disabled
-                    title="{{#str}}zoomin, report_forumnetwork{{/str}}">
-                    <span aria-hidden="true">+</span><span class="rfn-visually-hidden">{{#str}}zoomin, report_forumnetwork{{/str}}</span>
+                    title="{{#str}}zoomin, report_forumsna{{/str}}">
+                    <span aria-hidden="true">+</span><span class="rfn-visually-hidden">{{#str}}zoomin, report_forumsna{{/str}}</span>
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" data-action="zoomout" disabled
-                    title="{{#str}}zoomout, report_forumnetwork{{/str}}">
-                    <span aria-hidden="true">&minus;</span><span class="rfn-visually-hidden">{{#str}}zoomout, report_forumnetwork{{/str}}</span>
+                    title="{{#str}}zoomout, report_forumsna{{/str}}">
+                    <span aria-hidden="true">&minus;</span><span class="rfn-visually-hidden">{{#str}}zoomout, report_forumsna{{/str}}</span>
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" data-action="fit" disabled
-                    title="{{#str}}fitview, report_forumnetwork{{/str}}">
-                    <span aria-hidden="true">&#x2922;</span><span class="rfn-visually-hidden">{{#str}}fitview, report_forumnetwork{{/str}}</span>
+                    title="{{#str}}fitview, report_forumsna{{/str}}">
+                    <span aria-hidden="true">&#x2922;</span><span class="rfn-visually-hidden">{{#str}}fitview, report_forumsna{{/str}}</span>
                 </button>
             </div>
-            <ul class="rfn-legend" data-region="legend" aria-label="{{#str}}legend, report_forumnetwork{{/str}}">
-                <li><span class="rfn-swatch rfn-tutorswatch" aria-hidden="true"></span>{{#str}}tutor, report_forumnetwork{{/str}}</li>
+            <ul class="rfn-legend" data-region="legend" aria-label="{{#str}}legend, report_forumsna{{/str}}">
+                <li><span class="rfn-swatch rfn-tutorswatch" aria-hidden="true"></span>{{#str}}tutor, report_forumsna{{/str}}</li>
                 {{#groups}}
                 <li class="rfn-legend-group"><span class="rfn-swatch rfn-g{{slot}}" aria-hidden="true"></span>{{name}}</li>
                 {{/groups}}
                 {{#hasother}}
-                <li class="rfn-legend-group"><span class="rfn-swatch rfn-gother" aria-hidden="true"></span>{{#str}}legendother, report_forumnetwork{{/str}}</li>
+                <li class="rfn-legend-group"><span class="rfn-swatch rfn-gother" aria-hidden="true"></span>{{#str}}legendother, report_forumsna{{/str}}</li>
                 {{/hasother}}
-                <li><span class="rfn-swatch rfn-flagswatch" aria-hidden="true"></span>{{#str}}checkin, report_forumnetwork{{/str}}</li>
+                <li><span class="rfn-swatch rfn-flagswatch" aria-hidden="true"></span>{{#str}}checkin, report_forumsna{{/str}}</li>
             </ul>
         </div>
         {{/graphenabled}}
@@ -113,42 +113,42 @@
             <div class="rfn-kpis">
                 <div class="rfn-kpi">
                     <strong data-region="kpi-connections">{{kpis.connections}}</strong>
-                    <span>{{#str}}connections, report_forumnetwork{{/str}}</span>
+                    <span>{{#str}}connections, report_forumsna{{/str}}</span>
                 </div>
                 <div class="rfn-kpi">
                     <strong data-region="kpi-density">{{kpis.density}}%</strong>
-                    <span>{{#str}}density, report_forumnetwork{{/str}}</span>
+                    <span>{{#str}}density, report_forumsna{{/str}}</span>
                 </div>
                 <div class="rfn-kpi rfn-risk">
                     <strong data-region="kpi-flagged">{{kpis.flagged}}</strong>
-                    <span>{{#str}}flagged, report_forumnetwork{{/str}}</span>
+                    <span>{{#str}}flagged, report_forumsna{{/str}}</span>
                 </div>
             </div>
             <div class="rfn-detail" data-region="detail">
-                {{> report_forumnetwork/hint }}
+                {{> report_forumsna/hint }}
             </div>
         </aside>
     </div>
     <div class="rfn-foot">
         <button type="button" class="btn btn-sm btn-secondary rfn-play" data-action="play" disabled
-            aria-pressed="false" title="{{#str}}play, report_forumnetwork{{/str}}">
+            aria-pressed="false" title="{{#str}}play, report_forumsna{{/str}}">
             <span class="rfn-play-icon" aria-hidden="true"></span>
-            <span class="rfn-visually-hidden" data-region="play-label">{{#str}}play, report_forumnetwork{{/str}}</span>
+            <span class="rfn-visually-hidden" data-region="play-label">{{#str}}play, report_forumsna{{/str}}</span>
         </button>
         <label class="rfn-weeks" for="{{uniqid}}-week">
-            <span>{{#str}}showactivityupto, report_forumnetwork{{/str}} <strong data-region="week-label">{{week.label}}</strong></span>
+            <span>{{#str}}showactivityupto, report_forumsna{{/str}} <strong data-region="week-label">{{week.label}}</strong></span>
         </label>
         <input type="range" class="rfn-range" id="{{uniqid}}-week" data-action="week" min="1" max="{{week.count}}"
             value="{{week.current}}" step="1" aria-valuetext="{{week.valuetext}}" disabled>
     </div>
     <div class="rfn-visually-hidden" aria-live="polite" aria-atomic="true" data-region="live"></div>
 </section>
-{{> report_forumnetwork/table }}
+{{> report_forumsna/table }}
 {{#credit}}
-{{> report_forumnetwork/credit }}
+{{> report_forumsna/credit }}
 {{/credit}}
 {{#js}}
-require(['report_forumnetwork/network'], function(network) {
+require(['report_forumsna/network'], function(network) {
     network.init('{{uniqid}}');
 });
 {{/js}}

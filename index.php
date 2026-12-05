@@ -15,18 +15,18 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Forum interaction network report for a course.
+ * Forum SNA report for a course.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require(__DIR__ . '/../../config.php');
 
-use report_forumnetwork\local\course_data;
-use report_forumnetwork\local\report;
-use report_forumnetwork\output\network_report;
+use report_forumsna\local\course_data;
+use report_forumsna\local\report;
+use report_forumsna\output\network_report;
 
 $id = required_param('id', PARAM_INT);
 $forumparam = optional_param('forum', 0, PARAM_INT);
@@ -37,11 +37,11 @@ if ($course->id == SITEID) {
 }
 require_login($course);
 $context = \core\context\course::instance($course->id);
-require_capability('report/forumnetwork:view', $context);
+require_capability('report/forumsna:view', $context);
 
-$baseurl = new \core\url('/report/forumnetwork/index.php', ['id' => $course->id]);
+$baseurl = new \core\url('/report/forumsna/index.php', ['id' => $course->id]);
 $url = new \core\url($baseurl, $forumparam ? ['forum' => $forumparam] : []);
-$pluginname = get_string('pluginname', 'report_forumnetwork');
+$pluginname = get_string('pluginname', 'report_forumsna');
 
 $PAGE->set_url($url);
 $PAGE->set_pagelayout('report');
@@ -68,12 +68,12 @@ if ($forumoptions) {
     $select = new \core\output\single_select(
         $baseurl,
         'forum',
-        [0 => get_string('allforums', 'report_forumnetwork')] + $forumoptions,
+        [0 => get_string('allforums', 'report_forumsna')] + $forumoptions,
         $forumcmid,
         null,
         'rfn-forum-select'
     );
-    $select->set_label(get_string('forum', 'report_forumnetwork'), ['class' => 'me-2']);
+    $select->set_label(get_string('forum', 'report_forumsna'), ['class' => 'me-2']);
     $select->class = 'singleselect d-inline-block me-3';
     $forumselect = $OUTPUT->render($select);
 }
@@ -81,13 +81,13 @@ if ($forumoptions) {
 echo $OUTPUT->header();
 \core\report_helper::print_report_selector($pluginname, $forumselect . $groupmenu);
 
-\report_forumnetwork\event\report_viewed::create([
+\report_forumsna\event\report_viewed::create([
     'context' => $context,
     'other' => ['groupid' => $groupid, 'forumid' => $forumcmid],
 ])->trigger();
 
 if (!$forumoptions) {
-    echo $OUTPUT->notification(get_string('noforums', 'report_forumnetwork'), \core\output\notification::NOTIFY_INFO);
+    echo $OUTPUT->notification(get_string('noforums', 'report_forumsna'), \core\output\notification::NOTIFY_INFO);
     echo $OUTPUT->footer();
     exit;
 }
@@ -99,33 +99,33 @@ foreach ($report->get_notices() as $notice) {
     if ($notice === 'nostudentroles') {
         $a = (new \core\url('/admin/settings.php', ['section' => 'gradessettings']))->out(false);
     }
-    echo $OUTPUT->notification(get_string($notice, 'report_forumnetwork', $a), \core\output\notification::NOTIFY_INFO);
+    echo $OUTPUT->notification(get_string($notice, 'report_forumsna', $a), \core\output\notification::NOTIFY_INFO);
 }
 
 $numstudents = count(array_filter($network['nodes'], static function (array $node): bool {
     return empty($node['tutor']);
 }));
 if ($numstudents === 0) {
-    echo $OUTPUT->notification(get_string('nostudents', 'report_forumnetwork'), \core\output\notification::NOTIFY_INFO);
+    echo $OUTPUT->notification(get_string('nostudents', 'report_forumsna'), \core\output\notification::NOTIFY_INFO);
     echo $OUTPUT->footer();
     exit;
 }
 
-$maxnodes = (int) get_config('report_forumnetwork', 'maxnodes') ?: 300;
+$maxnodes = (int) get_config('report_forumsna', 'maxnodes') ?: 300;
 $graphenabled = count($network['nodes']) <= $maxnodes;
 if (!$graphenabled) {
-    echo $OUTPUT->notification(get_string('toomanynodes', 'report_forumnetwork', (object) [
+    echo $OUTPUT->notification(get_string('toomanynodes', 'report_forumsna', (object) [
         'count' => count($network['nodes']),
         'max' => $maxnodes,
     ]), \core\output\notification::NOTIFY_INFO);
 }
 
-$subtitle = get_string('subtitle', 'report_forumnetwork', (object) [
+$subtitle = get_string('subtitle', 'report_forumsna', (object) [
     'course' => course_data::plain_text($course->shortname, $context),
-    'students' => get_string('studentcount', 'report_forumnetwork', $numstudents),
-    'forum' => $forumcmid ? $forumoptions[$forumcmid] : get_string('allforums', 'report_forumnetwork'),
+    'students' => get_string('studentcount', 'report_forumsna', $numstudents),
+    'forum' => $forumcmid ? $forumoptions[$forumcmid] : get_string('allforums', 'report_forumsna'),
 ]);
 
-$showcredit = (bool) get_config('report_forumnetwork', 'showcredit');
+$showcredit = (bool) get_config('report_forumsna', 'showcredit');
 echo $OUTPUT->render(new network_report($network, $subtitle, $graphenabled, $showcredit));
 echo $OUTPUT->footer();

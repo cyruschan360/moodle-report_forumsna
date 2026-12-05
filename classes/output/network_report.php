@@ -14,22 +14,22 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\output;
+namespace report_forumsna\output;
 
 use core\output\named_templatable;
 use core\output\renderable;
 use core\output\renderer_base;
-use report_forumnetwork\local\links;
-use report_forumnetwork\local\network_builder;
+use report_forumsna\local\links;
+use report_forumsna\local\network_builder;
 
 /**
- * The forum interaction network report widget.
+ * The Forum SNA report widget.
  *
  * Renders the KPIs and the accessible table on the server for the starting week,
  * so the report is useful without JavaScript; the AMD module then draws the
  * interactive network on top.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -68,7 +68,7 @@ final class network_report implements named_templatable, renderable {
      * @return string
      */
     public function get_template_name(renderer_base $renderer): string {
-        return 'report_forumnetwork/report';
+        return 'report_forumsna/report';
     }
 
     /**
@@ -100,7 +100,7 @@ final class network_report implements named_templatable, renderable {
             $rows[] = [
                 'index' => $i,
                 'name' => $node['name'],
-                'groupname' => $groupindex >= 0 ? $groupnames[$groupindex] : get_string('nogroup', 'report_forumnetwork'),
+                'groupname' => $groupindex >= 0 ? $groupnames[$groupindex] : get_string('nogroup', 'report_forumsna'),
                 'sent' => $s['sent'],
                 'received' => $s['received'],
                 'degree' => $s['degree'],
@@ -140,14 +140,14 @@ final class network_report implements named_templatable, renderable {
             'week' => [
                 'current' => $week,
                 'count' => (int) $network['weeks']['count'],
-                'label' => get_string('weekn', 'report_forumnetwork', $offset + $week),
-                'valuetext' => get_string('weekvaluetext', 'report_forumnetwork', (object) [
+                'label' => get_string('weekn', 'report_forumsna', $offset + $week),
+                'valuetext' => get_string('weekvaluetext', 'report_forumsna', (object) [
                     'week' => $offset + $week,
                     'date' => $labels[$week - 1] ?? '',
                 ]),
-                'tablecaption' => get_string('tablecaption', 'report_forumnetwork', $offset + $week),
+                'tablecaption' => get_string('tablecaption', 'report_forumsna', $offset + $week),
             ],
-            'graphlabel' => get_string('graphlabel', 'report_forumnetwork', (object) [
+            'graphlabel' => get_string('graphlabel', 'report_forumsna', (object) [
                 'week' => $offset + $week,
                 'flagged' => $stats['flagged'],
             ]),

@@ -15,7 +15,7 @@
     along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 }}
 {{!
-    @template report_forumnetwork/table
+    @template report_forumsna/table
 
     Accessible table with the same information as the diagram. Rendered for the
     starting week and kept in step with the week slider by JavaScript.
@@ -46,22 +46,22 @@
 }}
 {{#hasrows}}
 <details class="rfn-tablewrap mb-3" id="{{uniqid}}-tablewrap" {{^graphenabled}}open{{/graphenabled}}>
-    <summary>{{#str}}showastable, report_forumnetwork{{/str}}</summary>
+    <summary>{{#str}}showastable, report_forumsna{{/str}}</summary>
     <div class="table-responsive">
         <table class="table table-sm table-striped rfn-table" id="{{uniqid}}-table">
             <caption data-region="table-caption">{{week.tablecaption}}</caption>
             <thead>
                 <tr>
-                    <th scope="col">{{#str}}student, report_forumnetwork{{/str}}</th>
-                    <th scope="col">{{#str}}group, report_forumnetwork{{/str}}</th>
-                    <th scope="col" class="rfn-num">{{#str}}repliesposted, report_forumnetwork{{/str}}</th>
-                    <th scope="col" class="rfn-num">{{#str}}repliesreceived, report_forumnetwork{{/str}}</th>
-                    <th scope="col" class="rfn-num">{{#str}}peersconnected, report_forumnetwork{{/str}}</th>
+                    <th scope="col">{{#str}}student, report_forumsna{{/str}}</th>
+                    <th scope="col">{{#str}}group, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}repliesposted, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}repliesreceived, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}peersconnected, report_forumsna{{/str}}</th>
                     {{#hasactivity}}
-                    <th scope="col" class="rfn-num">{{#str}}activedaysrecent, report_forumnetwork, {{window}}{{/str}}</th>
-                    <th scope="col" class="rfn-num">{{#str}}activedaystotal, report_forumnetwork{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}activedaysrecent, report_forumsna, {{window}}{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}activedaystotal, report_forumsna{{/str}}</th>
                     {{/hasactivity}}
-                    <th scope="col">{{#str}}status, report_forumnetwork{{/str}}</th>
+                    <th scope="col">{{#str}}status, report_forumsna{{/str}}</th>
                 </tr>
             </thead>
             <tbody>
@@ -82,7 +82,7 @@
                     <td class="rfn-num" data-col="recent">{{recent}}</td>
                     <td class="rfn-num" data-col="total">{{total}}</td>
                     {{/hasactivity}}
-                    <td data-col="status"><span class="badge bg-danger text-white rfn-badge" {{^flagged}}hidden{{/flagged}}>{{#str}}checkin, report_forumnetwork{{/str}}</span></td>
+                    <td data-col="status"><span class="badge bg-danger text-white rfn-badge" {{^flagged}}hidden{{/flagged}}>{{#str}}checkin, report_forumsna{{/str}}</span></td>
                 </tr>
                 {{/rows}}
             </tbody>

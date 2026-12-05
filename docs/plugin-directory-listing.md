@@ -1,83 +1,125 @@
 # Moodle plugins directory listing
 
-Text and links to paste into the plugin's page on moodle.org/plugins when you submit it.
+Text, links and screenshots to paste into the plugin's page on [moodle.org/plugins](https://moodle.org/plugins/) when you submit it. The plugin's own page, <https://gigantic.work/plugins/forum-sna/>, is its documentation, and the listing links there.
 
 ## Basic details
 
 | Field | Value |
 |---|---|
-| Plugin name | Forum interaction network |
-| Component | `report_forumnetwork` |
+| Plugin name | Forum SNA |
+| Component | `report_forumsna` |
 | Plugin type | Reports (`report`) |
-| Short description | See below |
-| Source control URL | https://github.com/cyruschan360/moodle-forum-network |
-| Bug tracker URL | https://github.com/cyruschan360/moodle-forum-network/issues |
-| Documentation URL | https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/ |
-| Discussion URL | (optional: a thread in the moodle.org *General plugins* forum) |
+| Short description | See [below](#short-description) |
+| Documentation URL | https://gigantic.work/plugins/forum-sna/ |
+| Website URL (if the form has one) | https://gigantic.work/plugins/forum-sna/ |
+| Source control URL | https://github.com/cyruschan360/moodle-report_forumsna |
+| Bug tracker URL | https://github.com/cyruschan360/moodle-report_forumsna/issues |
+| Discussion URL | Optional: a thread in the moodle.org *General plugins* forum |
 | Licence | GNU GPL v3 or later |
 | Maintainer | Gigantic Work |
 
-Tags: `learning analytics`, `forum`, `social network analysis`, `SNA`, `student engagement`, `at-risk students`, `early warning`, `visualisation`, `network`, `report`.
+Tags: `social network analysis`, `SNA`, `learning analytics`, `forum`, `student engagement`, `at-risk students`, `early warning`, `visualisation`, `report`.
 
 ## Short description
 
-A forum social network analysis report. It shows who replies to whom in a course, and flags students who are isolated or have gone quiet, so tutors can check in early.
+Social network analysis of course forums. Shows who replies to whom, and flags students with few peer connections or few recent active days, so tutors can check in early.
 
 ## Full description
 
-**Forum interaction network** turns a course's forum replies into an interactive network diagram. Each student is a node; all teaching staff are merged into one Tutor node. A line joins two people who have replied to each other, and gets thicker with every reply.
+The description field takes formatted text. Paste the text between the lines as Markdown, or copy it from this page as GitHub shows it.
 
-**Find students who need a check-in.** Students with few peer connections, or few active days in recent weeks, are flagged in red. Teachers can then contact them before they fall behind. Site administrators set the thresholds.
+---
 
-**Replay the course week by week.** A slider and a play button show how the network grew. Nodes keep their place while connections fade in, so you can see when a student dropped out of the conversation.
+Forum SNA is a course report that applies social network analysis (SNA) to a course's forum replies. It draws who replies to whom as an interactive network diagram, gives headline figures for the course, and flags students who may need a check-in. Teachers open it from **More › Reports › Forum SNA** in a course.
 
-**See the detail.** Click any student to see:
-- replies posted and received;
-- peers connected;
-- active days;
-- a weekly activity sparkline;
-- links to their profile and forum posts.
+**The network**
 
-Three headline figures summarise the course: connections, network density and students flagged.
+- Nodes are students. All teaching staff in the course are merged into one *Tutor* node.
+- An edge joins two people who have replied to each other's forum posts. It gets wider with each reply. Opening posts and replies to yourself don't count.
+- Node size grows with the number of peers a student is connected to. Nodes can be coloured by tutorial group.
+- Headline figures: connections (pairs of people who have exchanged replies), network density (connected pairs out of all possible pairs), and students flagged.
+- A week slider, with a play button, replays the course from its start date. Nodes keep their place while edges appear, so changes over time are easy to follow.
+- Selecting a student shows their replies posted and received, peers connected, active days, a weekly activity sparkline, and links to their profile and forum posts.
 
-**Built for real courses:**
-- **Permissions:** respects forum visibility, private replies, separate groups, timed discussions and Q and A forums. A teacher only sees what they can already see in the forums.
-- **Filters:** works with the course group selector and can focus on a single forum.
-- **Speed:** results are cached, and very large courses switch to the table view.
-- **Accessibility:**
-  - an accessible table with the same information;
-  - full keyboard support and screen-reader announcements;
-  - reduced-motion support;
-  - colour-blind-safe palettes for light and dark themes.
-- **Privacy:** no personal data is stored and no external services are called. The diagram library, [Cytoscape.js](https://js.cytoscape.org/), is bundled.
+**The flagging rule**
 
-See it in action in the [Moodle learning analytics demo](https://gigantic.work/demos/moodle-learning-analytics/). The [forum network methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/) explains how to read it.
+A student is flagged, at the week selected on the slider, when either applies:
 
-Developed by [Gigantic Work](https://gigantic.work/). Need a custom report or integration? See [Moodle plugin development](https://gigantic.work/moodle-plugin-development/).
+- they have exchanged replies with N people or fewer (default 2; the Tutor counts as one); or
+- they were active in the course on N days or fewer over the last N weeks (default 2 days in 3 weeks).
+
+Site administrators set the three numbers. Active days come from an internal log store, such as the standard log. Without an internal log store, students are flagged on connections only, and the report says so.
+
+**Data and permissions**
+
+- Students are users with an active enrolment and one of the site's *graded roles*. The Tutor node is everyone else who replied and has a staff role in the course.
+- Viewers only see forum data they can already see. The report respects forum visibility, private replies, separate groups, timed discussions and Q and A forums. It works with the course group selector, and can be limited to one forum.
+- The capability `report/forumsna:view` controls access. By default, teachers, non-editing teachers and managers have it. On installation it also copies the permissions of the course participation report.
+
+**Requirements and performance**
+
+- Moodle 4.5 to 5.3, PHP 8.1 or later, and any database Moodle supports. No other software is needed.
+- About four indexed database queries per view. Results are cached per audience in Moodle's application cache, for 5 minutes by default.
+- The diagram is laid out in the browser with the bundled [Cytoscape.js](https://js.cytoscape.org/) 3.35.0 (MIT licence). Courses above a size limit (300 people by default) show the table only.
+
+**Accessibility**
+
+- The same data is shown in an accessible table.
+- The diagram can be used from the keyboard, and announces changes to screen readers.
+- Animations stop when the user's system asks for reduced motion.
+- The palettes are safe for colour-blind users, with separate colours for dark mode. Colour is never the only cue.
+
+**Privacy**
+
+- No database tables and no personal data stored. The privacy API reports this.
+- No external requests, CDNs or tracking. An optional credit link below the report can be turned off.
+- Each view is logged as a *Forum SNA report viewed* event.
+
+**Documentation and support**
+
+- Plugin page and documentation: <https://gigantic.work/plugins/forum-sna/>
+- How to read the network: the [forum network methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/)
+- Source code, installation guide and issue tracker: [GitHub](https://github.com/cyruschan360/moodle-report_forumsna)
+
+Maintained by Gigantic Work. For institutional deployment, custom report exports, feature sponsorship, or SLA support for Forum SNA, see https://gigantic.work/plugins/forum-sna/.
+
+---
 
 ## Screenshots
 
-Upload these from `docs/screenshots/`, in this order:
+Upload these from `docs/screenshots/`, in this order, so the network comes first. Use the caption wherever a caption can be given, and the alt text wherever the image is shown on the web, such as the plugin page.
 
-1. `forum-network.png`: The forum interaction network, coloured by tutorial group, with flagged students in red.
-2. `student-detail.png`: Selecting a student shows their replies, connections and weekly active days.
-3. `early-weeks.png`: The week slider replays the course; here, the network at week 6.
-4. `table.png`: The same information as an accessible table.
-5. `dark-mode.png`: The report in dark mode, on themes that support it.
+| # | File | Caption | Alt text |
+|---|---|---|---|
+| 1 | `forum-network.png` | The forum network of a course, coloured by tutorial group, with flagged students in red. | Forum SNA report: headline figures above a network diagram of students around a Tutor node, coloured by tutorial group, with flagged students in red. |
+| 2 | `student-detail.png` | Selecting a student shows their replies, peer connections and weekly active days. | A flagged student selected in the network, with a detail card listing replies posted and received, peers connected, active days and a weekly sparkline. |
+| 3 | `early-weeks.png` | The week slider replays the course: here, the network at week 6. | The same network at week 6, with fewer connections and more students flagged. |
+| 4 | `table.png` | The same information as an accessible table. | A table listing each student's group, replies posted and received, peers connected, active days and check-in status. |
+| 5 | `dark-mode.png` | The report in dark mode, on themes that support it. | The Forum SNA report in dark mode, with its dark-mode palette. |
 
-## Release notes for 0.1.0
+All five are PNG files, 2080 pixels wide.
 
-First release, for Moodle 4.5 to 5.3. See `CHANGES.md`.
+## Release notes for 0.2.0
+
+First release in the plugins directory, for Moodle 4.5 to 5.3. Beta.
+
+The first GitHub release, 0.1.0, was called *Forum interaction network* (`report_forumnetwork`). Sites that installed it should uninstall it, then install Forum SNA as a new plugin. See `CHANGES.md` for everything in this release.
 
 ## Before submitting
 
-- **Repository name.** The directory prefers repositories named `moodle-report_forumnetwork`. Renaming the GitHub repository is optional; GitHub redirects the old URL.
-- **Release ZIP.** Create it from a tag (for example `v0.1.0`). The ZIP must contain one top-level folder named `forumnetwork`.
-- **Approval checklist.** The plugin already covers the items the directory reviewers check:
-  - GPL v3+ headers in every file;
+- **Plugin page.** Publish <https://gigantic.work/plugins/forum-sna/> first: the Documentation URL and the README link to it.
+- **Release ZIP.** Tag the release on `master` (for example `v0.2.0`), then build the ZIP from the tag. The ZIP must hold one top folder named `forumsna`, which the command below creates. `.gitattributes` leaves out `.github` and `docs`.
+
+  ```bash
+  git archive --format=zip --prefix=forumsna/ -o report_forumsna_v0.2.0.zip v0.2.0
+  ```
+
+  Attach the same ZIP to a GitHub release, so the README's *releases page* link has something to offer.
+- **Approval checklist.** The plugin covers what the directory reviewers check:
+  - the repository is named `moodle-report_forumsna`, and the plugin folder `forumsna`;
+  - GPL v3 or later headers in every file;
   - a privacy provider;
   - `thirdpartylibs.xml` for Cytoscape.js;
-  - English language strings only;
+  - English language strings only, in `lang/en`;
   - no external CDN or tracking;
-  - Behat and PHPUnit tests;
-  - a CI workflow.
+  - Behat and PHPUnit tests, and a CI workflow on Moodle 4.5 to 5.3.

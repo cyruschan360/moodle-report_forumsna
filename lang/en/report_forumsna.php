@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * English strings for the forum interaction network report.
+ * English strings for the Forum SNA report.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -32,7 +32,7 @@ $string['activitythreshold_desc'] = 'Flag a student who was active in the course
 $string['activitywindow'] = 'Activity window (weeks)';
 $string['activitywindow_desc'] = 'Number of weeks, ending at the week selected on the slider, over which active days are counted.';
 $string['allforums'] = 'All forums';
-$string['cachedef_network'] = 'Computed forum interaction networks';
+$string['cachedef_network'] = 'Computed forum networks';
 $string['cachettl'] = 'Reuse results for';
 $string['cachettl_desc'] = 'How long a computed network is reused before the report reads the database again. Shorter is fresher; longer makes the page faster in large courses.';
 $string['cachettlnone'] = 'Do not reuse';
@@ -41,17 +41,17 @@ $string['colourbygroup'] = 'Colour by tutorial group';
 $string['connections'] = 'connections';
 $string['connectionthreshold'] = 'Connection threshold';
 $string['connectionthreshold_desc'] = 'Flag a student who has exchanged forum replies with this many people or fewer. The Tutor counts as one person.';
-$string['credit'] = 'Forum interaction network by';
+$string['credit'] = 'Forum SNA by';
 $string['creditguide'] = 'Methodology guide';
 $string['density'] = 'network density';
 $string['detailhint'] = 'Click a student to see their activity.';
 $string['detailhintflag'] = 'Red nodes have few peer connections or few recent active days — the students a tutor may want to contact.';
 $string['detailhintflagnoactivity'] = 'Red nodes have few peer connections — the students a tutor may want to contact.';
-$string['eventreportviewed'] = 'Forum interaction network viewed';
+$string['eventreportviewed'] = 'Forum SNA report viewed';
 $string['fitview'] = 'Fit to view';
 $string['flagged'] = 'students flagged';
 $string['forum'] = 'Forum';
-$string['forumnetwork:view'] = 'View the forum interaction network report';
+$string['forumsna:view'] = 'View the Forum SNA report';
 $string['graphhelp'] = 'Network diagram. Use the arrow keys to move between people, Enter to select, Escape to clear, and plus or minus to zoom. The table below the diagram has the same information.';
 $string['graphlabel'] = 'Network of forum replies up to week {$a->week}; {$a->flagged} students flagged';
 $string['group'] = 'Group';
@@ -68,13 +68,13 @@ $string['nologstore'] = 'Activity data is not available because no internal log 
 $string['noscript'] = 'The interactive diagram needs JavaScript. The table below shows the same information.';
 $string['nostudentroles'] = 'No roles are set as <a href="{$a}">graded roles</a>, so the report cannot tell who the students are.';
 $string['nostudents'] = 'There are no active students to show.';
-$string['page-report-forumnetwork-index'] = 'Forum interaction network report';
-$string['page-report-forumnetwork-x'] = 'Any forum interaction network report';
+$string['page-report-forumsna-index'] = 'Forum SNA report';
+$string['page-report-forumsna-x'] = 'Any Forum SNA report';
 $string['pause'] = 'Pause';
 $string['peersconnected'] = 'Peers connected';
 $string['play'] = 'Play through the weeks';
-$string['pluginname'] = 'Forum interaction network';
-$string['privacy:metadata'] = 'The forum interaction network report only displays data stored by other parts of Moodle (forum posts, enrolments, groups and logs). It does not store any personal data.';
+$string['pluginname'] = 'Forum SNA';
+$string['privacy:metadata'] = 'The Forum SNA report only displays data stored by other parts of Moodle (forum posts, enrolments, groups and logs). It does not store any personal data.';
 $string['repliesposted'] = 'Replies posted';
 $string['repliesreceived'] = 'Replies received';
 $string['settingsabout'] = 'About';

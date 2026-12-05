@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
 /**
  * The window of course weeks the report covers.
@@ -23,7 +23,7 @@ namespace report_forumnetwork\local;
  * if there is one, otherwise at the current time, and is capped to the latest
  * {@see self::MAX_WEEKS} weeks.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

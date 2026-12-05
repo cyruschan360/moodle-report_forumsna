@@ -14,17 +14,17 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumnetwork\local\week_range::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumsna\local\week_range::class)]
 /**
  * Tests for the week window.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \report_forumnetwork\local\week_range
+ * @covers     \report_forumsna\local\week_range
  */
 final class week_range_test extends \advanced_testcase {
     /** @var int A course start date. */

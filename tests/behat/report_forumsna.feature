@@ -1,5 +1,5 @@
-@report @report_forumnetwork
-Feature: Forum interaction network report
+@report @report_forumsna
+Feature: Forum SNA report
   In order to find students who are isolated in course discussions
   As a teacher
   I need to see who replies to whom in the forums
@@ -49,8 +49,8 @@ Feature: Forum interaction network report
       | student2 | Ada answer    | Bea answer  | Hi Ada.      | ##now##          |
 
   Scenario: A teacher sees the network figures and the table
-    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
-    Then I should see "Forum interaction network"
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
+    Then I should see "Forum SNA"
     And I should see "3" in the "[data-region='kpi-connections']" "css_element"
     And I should see "50%" in the "[data-region='kpi-density']" "css_element"
     And I should see "3" in the "[data-region='kpi-flagged']" "css_element"
@@ -60,34 +60,34 @@ Feature: Forum interaction network report
   Scenario: A teacher finds the report in the course reports
     Given I am on the "Course 1" course page logged in as "teacher1"
     When I navigate to "Reports" in current page administration
-    And I click on "Forum interaction network" "link"
+    And I click on "Forum SNA" "link"
     Then I should see "3" in the "[data-region='kpi-connections']" "css_element"
 
   Scenario: Users without permission to view the report do not get a link to it
     Given the following "permission overrides" exist:
-      | capability               | permission | role           | contextlevel | reference |
-      | report/forumnetwork:view | Prohibit   | editingteacher | Course       | C1        |
+      | capability           | permission | role           | contextlevel | reference |
+      | report/forumsna:view | Prohibit   | editingteacher | Course       | C1        |
     When I am on the "Course 1" course page logged in as "teacher1"
     And I navigate to "Reports" in current page administration
-    Then "Forum interaction network" "link" should not exist
+    Then "Forum SNA" "link" should not exist
 
   Scenario: Separate groups limit what a teacher without access to all groups sees
-    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher2"
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher2"
     Then I should see "1" in the "[data-region='kpi-connections']" "css_element"
     And I should see "Ada Adams" in the "table.rfn-table" "css_element"
     And I should not see "Bea Brown"
     And I should not see "Cy Clark"
 
   Scenario: A single forum can be selected
-    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     When I select "Group work" from the "Forum" singleselect
     Then I should see "1" in the "[data-region='kpi-connections']" "css_element"
 
   Scenario: Flags use connections only when activity data is not available
     Given the following config values are set as admin:
       | enabled_stores      |   | tool_log            |
-      | connectionthreshold | 1 | report_forumnetwork |
-    When I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+      | connectionthreshold | 1 | report_forumsna |
+    When I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     Then I should see "Activity data is not available"
     And I should see "2" in the "[data-region='kpi-flagged']" "css_element"
 
@@ -99,38 +99,38 @@ Feature: Forum interaction network report
       | user     | course | role           |
       | teacher1 | C2     | editingteacher |
       | student1 | C2     | student        |
-    When I am on the "Course 2" "report_forumnetwork > Course" page logged in as "teacher1"
+    When I am on the "Course 2" "report_forumsna > Course" page logged in as "teacher1"
     Then I should see "There are no forums in this course that you can see."
     And "[data-region='kpi-connections']" "css_element" should not exist
 
   Scenario: Without graded roles the report explains that it cannot find the students
     Given the following config values are set as admin:
       | gradebookroles | |
-    When I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    When I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     Then I should see "No roles are set as graded roles"
     And I should see "There are no active students to show."
     And "[data-region='kpi-connections']" "css_element" should not exist
 
   Scenario: A course above the size limit shows the table without the diagram
     Given the following config values are set as admin:
-      | maxnodes | 2 | report_forumnetwork |
-    When I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+      | maxnodes | 2 | report_forumsna |
+    When I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     Then I should see "This network has 4 people, more than the 2 the diagram is set to draw."
     And "[data-region='graph']" "css_element" should not exist
     And I should see "3" in the "[data-region='kpi-connections']" "css_element"
     And I should see "Tutorial A" in the "Ada Adams" "table_row"
 
   Scenario: Administrators can hide the credit link
-    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     And I should see "Gigantic Work"
     When the following config values are set as admin:
-      | showcredit | 0 | report_forumnetwork |
+      | showcredit | 0 | report_forumsna |
     And I reload the page
     Then I should not see "Gigantic Work"
 
   @javascript
   Scenario: Moving the week slider and selecting a student update the report
-    Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     And the forum network diagram is ready
     Then I should see "3" in the "[data-region='kpi-connections']" "css_element"
     When I set the forum network week to "2"

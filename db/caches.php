@@ -15,13 +15,13 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Cache definitions for the forum interaction network report.
+ * Cache definitions for the Forum SNA report.
  *
  * The network cache holds the computed network for a course for a few minutes,
  * so repeated views (several teachers, page reloads) do not re-run the queries.
  * Keys are a hash of every input that scopes the data to the viewer's permissions.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

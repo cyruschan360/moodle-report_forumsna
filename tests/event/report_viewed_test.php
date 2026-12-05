@@ -14,21 +14,21 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\event;
+namespace report_forumsna\event;
 
 use core\context\course as context_course;
 use core\context\module as context_module;
 use core\context\system as context_system;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumnetwork\event\report_viewed::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumsna\event\report_viewed::class)]
 /**
  * Tests for the report viewed event.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \report_forumnetwork\event\report_viewed
+ * @covers     \report_forumsna\event\report_viewed
  */
 final class report_viewed_test extends \advanced_testcase {
     /**
@@ -61,11 +61,11 @@ final class report_viewed_test extends \advanced_testcase {
         $this->assertSame('r', $event->crud);
         $this->assertSame(\core\event\base::LEVEL_TEACHING, $event->edulevel);
         $this->assertSame(['groupid' => (int) $group->id, 'forumid' => (int) $forum->cmid], $event->other);
-        $this->assertSame(get_string('eventreportviewed', 'report_forumnetwork'), report_viewed::get_name());
+        $this->assertSame(get_string('eventreportviewed', 'report_forumsna'), report_viewed::get_name());
         $this->assertStringContainsString("'{$teacher->id}'", $event->get_description());
         $this->assertStringContainsString("'{$course->id}'", $event->get_description());
         $this->assertSame(
-            (new \core\url('/report/forumnetwork/index.php', ['id' => $course->id, 'forum' => $forum->cmid]))->out(false),
+            (new \core\url('/report/forumsna/index.php', ['id' => $course->id, 'forum' => $forum->cmid]))->out(false),
             $event->get_url()->out(false)
         );
         $this->assertEventContextNotUsed($event);
@@ -83,7 +83,7 @@ final class report_viewed_test extends \advanced_testcase {
             'other' => ['groupid' => 0, 'forumid' => 0],
         ]);
         $this->assertSame(
-            (new \core\url('/report/forumnetwork/index.php', ['id' => $course->id]))->out(false),
+            (new \core\url('/report/forumsna/index.php', ['id' => $course->id]))->out(false),
             $event->get_url()->out(false)
         );
     }

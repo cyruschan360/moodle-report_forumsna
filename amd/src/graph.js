@@ -18,13 +18,13 @@
  *
  * Names are drawn on a canvas or set with textContent only, never as HTML.
  *
- * @module     report_forumnetwork/graph
+ * @module     report_forumsna/graph
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import cytoscape from 'report_forumnetwork/cytoscape';
-import {edgeWidth, nodeRadius} from 'report_forumnetwork/stats';
+import cytoscape from 'report_forumsna/cytoscape';
+import {edgeWidth, nodeRadius} from 'report_forumsna/stats';
 
 /**
  * Number of group colour slots. Three hues (blue, aqua, yellow) stay distinguishable from each

@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
 /**
  * External links to the plugin's documentation and maintainer.
@@ -23,7 +23,7 @@ namespace report_forumnetwork\local;
  * The UTM parameters let the maintainer see that a visit came from the plugin,
  * without sending anything about the Moodle site or its users.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -51,7 +51,7 @@ final class links {
         $params = [
             'utm_source' => 'moodle',
             'utm_medium' => 'plugin',
-            'utm_campaign' => 'report_forumnetwork',
+            'utm_campaign' => 'report_forumsna',
             'utm_content' => $content,
         ];
         return $url . '?' . http_build_query($params, '', '&');

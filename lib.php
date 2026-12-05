@@ -15,9 +15,9 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Callbacks for the forum interaction network report.
+ * Callbacks for the Forum SNA report.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,17 +31,17 @@
  * @param stdClass $course The course.
  * @param context $context The course context.
  */
-function report_forumnetwork_extend_navigation_course($navigation, $course, $context) {
-    if ($course->id == SITEID || !has_capability('report/forumnetwork:view', $context)) {
+function report_forumsna_extend_navigation_course($navigation, $course, $context) {
+    if ($course->id == SITEID || !has_capability('report/forumsna:view', $context)) {
         return;
     }
-    $url = new \core\url('/report/forumnetwork/index.php', ['id' => $course->id]);
+    $url = new \core\url('/report/forumsna/index.php', ['id' => $course->id]);
     $navigation->add(
-        get_string('pluginname', 'report_forumnetwork'),
+        get_string('pluginname', 'report_forumsna'),
         $url,
         navigation_node::TYPE_SETTING,
         null,
-        'report_forumnetwork',
+        'report_forumsna',
         new \core\output\pix_icon('i/report', '')
     );
 }
@@ -54,12 +54,12 @@ function report_forumnetwork_extend_navigation_course($navigation, $course, $con
  * @param stdClass|null $currentcontext Current context of the block.
  * @return array
  */
-function report_forumnetwork_page_type_list($pagetype, $parentcontext, $currentcontext) {
+function report_forumsna_page_type_list($pagetype, $parentcontext, $currentcontext) {
     return [
         '*' => get_string('page-x', 'pagetype'),
         'report-*' => get_string('page-report-x', 'pagetype'),
-        'report-forumnetwork-*' => get_string('page-report-forumnetwork-x', 'report_forumnetwork'),
-        'report-forumnetwork-index' => get_string('page-report-forumnetwork-index', 'report_forumnetwork'),
+        'report-forumsna-*' => get_string('page-report-forumsna-x', 'report_forumsna'),
+        'report-forumsna-index' => get_string('page-report-forumsna-index', 'report_forumsna'),
     ];
 }
 
@@ -69,6 +69,6 @@ function report_forumnetwork_page_type_list($pagetype, $parentcontext, $currentc
  * @param object $instance A log store instance.
  * @return bool
  */
-function report_forumnetwork_supports_logstore($instance) {
+function report_forumsna_supports_logstore($instance) {
     return $instance instanceof \core\log\sql_internal_table_reader;
 }

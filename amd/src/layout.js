@@ -22,7 +22,7 @@
  *
  * This module has no Moodle dependencies so it can be tested on its own.
  *
- * @module     report_forumnetwork/layout
+ * @module     report_forumsna/layout
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

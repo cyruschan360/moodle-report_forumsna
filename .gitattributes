@@ -1,0 +1,4 @@
+# Left out of release ZIPs (git archive and GitHub's Download ZIP): they are for GitHub, not for a Moodle site.
+/.github export-ignore
+/.gitattributes export-ignore
+/docs export-ignore

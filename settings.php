@@ -15,14 +15,14 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Admin settings for the forum interaction network report.
+ * Admin settings for the Forum SNA report.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use report_forumnetwork\local\links;
+use report_forumsna\local\links;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -33,60 +33,60 @@ if ($ADMIN->fulltree) {
         'services' => links::tracked(links::SERVICES, 'settings'),
     ];
     $settings->add(new admin_setting_heading(
-        'report_forumnetwork/about',
-        get_string('settingsabout', 'report_forumnetwork'),
-        get_string('settingsabout_desc', 'report_forumnetwork', $about)
+        'report_forumsna/about',
+        get_string('settingsabout', 'report_forumsna'),
+        get_string('settingsabout_desc', 'report_forumsna', $about)
     ));
 
     // Flagging rule.
     $settings->add(new admin_setting_heading(
-        'report_forumnetwork/flagging',
-        get_string('settingsflagging', 'report_forumnetwork'),
-        get_string('settingsflagging_desc', 'report_forumnetwork')
+        'report_forumsna/flagging',
+        get_string('settingsflagging', 'report_forumsna'),
+        get_string('settingsflagging_desc', 'report_forumsna')
     ));
     $settings->add(new admin_setting_configselect(
-        'report_forumnetwork/connectionthreshold',
-        get_string('connectionthreshold', 'report_forumnetwork'),
-        get_string('connectionthreshold_desc', 'report_forumnetwork'),
+        'report_forumsna/connectionthreshold',
+        get_string('connectionthreshold', 'report_forumsna'),
+        get_string('connectionthreshold_desc', 'report_forumsna'),
         2,
         array_combine(range(0, 10), range(0, 10))
     ));
     $settings->add(new admin_setting_configselect(
-        'report_forumnetwork/activitythreshold',
-        get_string('activitythreshold', 'report_forumnetwork'),
-        get_string('activitythreshold_desc', 'report_forumnetwork'),
+        'report_forumsna/activitythreshold',
+        get_string('activitythreshold', 'report_forumsna'),
+        get_string('activitythreshold_desc', 'report_forumsna'),
         2,
         array_combine(range(0, 20), range(0, 20))
     ));
     $settings->add(new admin_setting_configselect(
-        'report_forumnetwork/activitywindow',
-        get_string('activitywindow', 'report_forumnetwork'),
-        get_string('activitywindow_desc', 'report_forumnetwork'),
+        'report_forumsna/activitywindow',
+        get_string('activitywindow', 'report_forumsna'),
+        get_string('activitywindow_desc', 'report_forumsna'),
         3,
         array_combine(range(1, 8), range(1, 8))
     ));
 
     // Performance and display.
     $settings->add(new admin_setting_heading(
-        'report_forumnetwork/display',
-        get_string('settingsdisplay', 'report_forumnetwork'),
+        'report_forumsna/display',
+        get_string('settingsdisplay', 'report_forumsna'),
         ''
     ));
     $nodechoices = [100, 200, 300, 500, 750, 1000];
     $settings->add(new admin_setting_configselect(
-        'report_forumnetwork/maxnodes',
-        get_string('maxnodes', 'report_forumnetwork'),
-        get_string('maxnodes_desc', 'report_forumnetwork'),
+        'report_forumsna/maxnodes',
+        get_string('maxnodes', 'report_forumsna'),
+        get_string('maxnodes_desc', 'report_forumsna'),
         300,
         array_combine($nodechoices, $nodechoices)
     ));
     $settings->add(new admin_setting_configselect(
-        'report_forumnetwork/cachettl',
-        get_string('cachettl', 'report_forumnetwork'),
-        get_string('cachettl_desc', 'report_forumnetwork'),
+        'report_forumsna/cachettl',
+        get_string('cachettl', 'report_forumsna'),
+        get_string('cachettl_desc', 'report_forumsna'),
         300,
         [
-            0 => get_string('cachettlnone', 'report_forumnetwork'),
+            0 => get_string('cachettlnone', 'report_forumsna'),
             60 => format_time(60),
             300 => format_time(300),
             900 => format_time(900),
@@ -95,9 +95,9 @@ if ($ADMIN->fulltree) {
         ]
     ));
     $settings->add(new admin_setting_configcheckbox(
-        'report_forumnetwork/showcredit',
-        get_string('showcredit', 'report_forumnetwork'),
-        get_string('showcredit_desc', 'report_forumnetwork'),
+        'report_forumsna/showcredit',
+        get_string('showcredit', 'report_forumsna'),
+        get_string('showcredit_desc', 'report_forumsna'),
         1
     ));
 }

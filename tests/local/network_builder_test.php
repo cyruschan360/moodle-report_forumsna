@@ -14,17 +14,17 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumnetwork\local\network_builder::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumsna\local\network_builder::class)]
 /**
  * Tests for the network builder.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \report_forumnetwork\local\network_builder
+ * @covers     \report_forumsna\local\network_builder
  */
 final class network_builder_test extends \advanced_testcase {
     /** @var int Week window start used by the fixtures. */

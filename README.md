@@ -1,14 +1,18 @@
-# Forum interaction network for Moodle
+# Forum SNA for Moodle
 
 **A social network analysis (SNA) report for Moodle forums.** It shows who replies to whom in a course and flags the students who are isolated or have gone quiet, so tutors can check in early.
 
 [![Moodle 4.5–5.3](https://img.shields.io/badge/Moodle-4.5%E2%80%935.3-f98012)](https://moodle.org/)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%2B-blue)](LICENSE)
-[![CI](https://github.com/cyruschan360/moodle-forum-network/actions/workflows/ci.yml/badge.svg)](https://github.com/cyruschan360/moodle-forum-network/actions/workflows/ci.yml)
+[![CI](https://github.com/cyruschan360/moodle-report_forumsna/actions/workflows/ci.yml/badge.svg)](https://github.com/cyruschan360/moodle-report_forumsna/actions/workflows/ci.yml)
 
-`report_forumnetwork` is a course report plugin. It recreates the forum interaction network from the [Moodle learning analytics demo](https://gigantic.work/demos/moodle-learning-analytics/) by Gigantic Work, using your course's own forum replies and activity logs. The [forum network methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/) explains how the network is built and how to read it.
+> Maintained by Gigantic Work. For institutional deployment, custom report exports, feature sponsorship, or SLA support for Forum SNA, see [https://gigantic.work/plugins/forum-sna/](https://gigantic.work/plugins/forum-sna/).
 
-![Forum interaction network: the Tutor and students coloured by tutorial group, with flagged students in red](docs/screenshots/forum-network.png)
+Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's forum interaction network, as in the [Moodle learning analytics demo](https://gigantic.work/demos/moodle-learning-analytics/) by Gigantic Work, from the course's own forum replies and activity logs. The [forum network methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/) explains how the network is built and how to read it.
+
+**Plugin page and documentation:** [gigantic.work/plugins/forum-sna](https://gigantic.work/plugins/forum-sna/)
+
+![Forum SNA: the Tutor and students coloured by tutorial group, with flagged students in red](docs/screenshots/forum-network.png)
 
 ## Contents
 
@@ -26,7 +30,9 @@
 - [Uninstalling](#uninstalling)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
+- [Roadmap](#roadmap)
 - [Development](#development)
+- [Institutional Support & Custom Extensions](#institutional-support--custom-extensions)
 
 ## What it shows
 
@@ -75,30 +81,30 @@
 
 You need to be a site administrator. Choose one of the four ways below to put the code in place, then [finish the installation](#finish-the-installation).
 
-**Where the plugin goes.** Whichever way you install, the plugin's folder must be named `forumnetwork` and sit in the `report` folder of your Moodle code. Below, `<moodle>` is the folder that holds Moodle's `config.php`.
+**Where the plugin goes.** Whichever way you install, the plugin's folder must be named `forumsna` and sit in the `report` folder of your Moodle code. Below, `<moodle>` is the folder that holds Moodle's `config.php`.
 
 | Moodle version | Plugin folder |
 |---|---|
-| 4.5 and 5.0 | `<moodle>/report/forumnetwork` |
-| 5.1 and later | `<moodle>/public/report/forumnetwork` |
+| 4.5 and 5.0 | `<moodle>/report/forumsna` |
+| 5.1 and later | `<moodle>/public/report/forumsna` |
 
 ### Option A: from the Moodle plugins directory
 
 Once the plugin is listed in the [Moodle plugins directory](https://moodle.org/plugins/):
 
 1. Go to *Site administration › Plugins › Install plugins*.
-2. Choose to install from the Moodle plugins directory, search for *Forum interaction network*, and select **Install now** for your site.
+2. Choose to install from the Moodle plugins directory, search for *Forum SNA*, and select **Install now** for your site.
 
 ### Option B: upload a ZIP file
 
 This needs a web server that can write to the `report` folder, and `$CFG->disableupdateautodeploy` must not be set to `true` in `config.php`. Otherwise, use option C or D.
 
 1. Get a ZIP file:
-   - a release ZIP from the [releases page](https://github.com/cyruschan360/moodle-forum-network/releases), once one is published; or
+   - a release ZIP from the [releases page](https://github.com/cyruschan360/moodle-report_forumsna/releases), once one is published; or
    - the latest code, from the repository's **Code › Download ZIP** button on GitHub.
 2. Go to *Site administration › Plugins › Install plugins*.
 3. Drop the ZIP file into **ZIP package**.
-4. **For a GitHub "Download ZIP" file only:** select **Show more...** and type `forumnetwork` in **Rename the root directory**. GitHub names the folder inside the ZIP after the repository and branch (`moodle-forum-network-master`), and Moodle needs it to be named after the plugin.
+4. **For a GitHub "Download ZIP" file only:** select **Show more...** and type `forumsna` in **Rename the root directory**. GitHub names the folder inside the ZIP after the repository and branch (`moodle-report_forumsna-master`), and Moodle needs it to be named after the plugin.
 5. Select **Install plugin from the ZIP file**. Check the validation report, then select **Continue**.
 
 ### Option C: with git
@@ -108,33 +114,33 @@ Use this if you deploy Moodle with git: updating is then a `git pull`. From the 
 - Moodle 4.5 and 5.0:
 
   ```bash
-  git clone https://github.com/cyruschan360/moodle-forum-network.git report/forumnetwork
+  git clone https://github.com/cyruschan360/moodle-report_forumsna.git report/forumsna
   ```
 
 - Moodle 5.1 and later:
 
   ```bash
-  git clone https://github.com/cyruschan360/moodle-forum-network.git public/report/forumnetwork
+  git clone https://github.com/cyruschan360/moodle-report_forumsna.git public/report/forumsna
   ```
 
-If your Moodle code is itself a git checkout, tell it to ignore the plugin, so the plugin's files don't show up as changes to Moodle (use `/public/report/forumnetwork/` on Moodle 5.1 and later):
+If your Moodle code is itself a git checkout, tell it to ignore the plugin, so the plugin's files don't show up as changes to Moodle (use `/public/report/forumsna/` on Moodle 5.1 and later):
 
 ```bash
-echo '/report/forumnetwork/' >> .git/info/exclude
+echo '/report/forumsna/' >> .git/info/exclude
 ```
 
 ### Option D: copy the files
 
 1. Download and unzip the code, as in option B.
-2. Rename the unzipped folder to `forumnetwork`.
-3. Copy it to the plugin folder shown in the table above, so that `version.php` ends up at `report/forumnetwork/version.php` (or `public/report/forumnetwork/version.php`).
+2. Rename the unzipped folder to `forumsna`.
+3. Copy it to the plugin folder shown in the table above, so that `version.php` ends up at `report/forumsna/version.php` (or `public/report/forumsna/version.php`).
 4. Make sure the web server's user can read the files.
 
 ### Finish the installation
 
 Do one of these:
 
-- **In the browser:** log in as an administrator and go to *Site administration › Notifications*. Moodle lists *Forum interaction network* under the plugins to install. Select **Upgrade Moodle database now**. Moodle then shows the plugin's settings: you can keep the defaults and change them later.
+- **In the browser:** log in as an administrator and go to *Site administration › Notifications*. Moodle lists *Forum SNA* under the plugins to install. Select **Upgrade Moodle database now**. Moodle then shows the plugin's settings: you can keep the defaults and change them later.
 - **From the command line:** in the `<moodle>` folder (the CLI scripts stay there on every version, including 5.1 and later), run the upgrade as your web server's user. Replace `www-data` with that user. The settings get their default values.
 
   ```bash
@@ -143,8 +149,8 @@ Do one of these:
 
 ### Check the installation
 
-1. Go to *Site administration › Plugins › Plugins overview* and search for `forumnetwork`. *Forum interaction network* should be listed under *Reports*, with release 0.1.0 or later.
-2. Open a course where you are a teacher. **More › Reports** should now list **Forum interaction network**.
+1. Go to *Site administration › Plugins › Plugins overview* and search for `forumsna`. *Forum SNA* should be listed under *Reports*, with release 0.2.0 or later.
+2. Open a course where you are a teacher. **More › Reports** should now list **Forum SNA**.
 
 ## Setting up
 
@@ -152,17 +158,17 @@ The report works straight after installation with sensible defaults. Go through 
 
 ### For the site
 
-1. **Review the flagging rule** at *Site administration › Plugins › Reports › Forum interaction network*. By default a student is flagged with two peer connections or fewer, or two active days or fewer over the last three weeks. See [Settings](#settings) for every option.
+1. **Review the flagging rule** at *Site administration › Plugins › Reports › Forum SNA*. By default a student is flagged with two peer connections or fewer, or two active days or fewer over the last three weeks. See [Settings](#settings) for every option.
 2. **Check who counts as a student** at *Site administration › Grades › General settings › Graded roles*. The report treats users who hold one of these roles as students; on most sites this is *Student*. If no role is ticked, the report says so and has no students to show.
 3. **Keep a log store enabled** for the active-day figures:
    - At *Site administration › Plugins › Logging › Manage log stores*, enable the *Standard log*. The *External database log* can't be used: the report reads Moodle's own log table.
    - At *Site administration › Plugins › Logging › Standard log*, check **Keep logs for**. Logs deleted before a course ends no longer count as active days. Keep them for at least as long as your longest course, or at least for the activity window if you only need the flags.
-4. **Decide who can see the report.** The capability is `report/forumnetwork:view`:
+4. **Decide who can see the report.** The capability is `report/forumsna:view`:
    - By default, it's given to teachers, non-editing teachers and managers. When the plugin is installed, it copies the permissions of `report/participation:view` (the course participation report), so roles you had already allowed to see that report can see this one too.
-   - To change it for the whole site, go to *Site administration › Users › Permissions › Define roles*, edit the role and search for `forumnetwork`.
+   - To change it for the whole site, go to *Site administration › Users › Permissions › Define roles*, edit the role and search for `forumsna`.
    - To change it for one course, go to the course's *Participants* page and choose **Permissions** from the menu at the top.
    - The report shows named students' activity, so the capability carries a personal-data risk. Give it only to staff who support students. Whatever their role, viewers only see forum data they could already see in the forums.
-5. **Sites with several web servers:** computed networks are kept in Moodle's application cache, as *Computed forum interaction networks*. Make sure application caches are shared between your servers, as Moodle requires anyway. You can map the cache to a store, such as Redis, at *Site administration › Plugins › Caching › Configuration*.
+5. **Sites with several web servers:** computed networks are kept in Moodle's application cache, as *Computed forum networks*. Make sure application caches are shared between your servers, as Moodle requires anyway. You can map the cache to a store, such as Redis, at *Site administration › Plugins › Caching › Configuration*.
 
 ### For each course
 
@@ -176,14 +182,14 @@ The report works straight after installation with sensible defaults. Go through 
 Settings can be changed from the command line, from the `<moodle>` folder. The names are listed under [Settings](#settings).
 
 ```bash
-sudo -u www-data php admin/cli/cfg.php --component=report_forumnetwork --name=activitywindow --set=4
+sudo -u www-data php admin/cli/cfg.php --component=report_forumsna --name=activitywindow --set=4
 ```
 
 To fix values so they can't be changed on the settings page, add them to `config.php`:
 
 ```php
 $CFG->forced_plugin_settings = [
-    'report_forumnetwork' => [
+    'report_forumsna' => [
         'connectionthreshold' => 2,
         'showcredit' => 0,
     ],
@@ -192,7 +198,7 @@ $CFG->forced_plugin_settings = [
 
 ## Using the report
 
-1. Open a course and go to **More › Reports › Forum interaction network**.
+1. Open a course and go to **More › Reports › Forum SNA**.
 2. Drag the week slider, or press play, to see how the network grew over the course.
 3. Click a node, or a name in the table, to see that student's figures.
 4. Open **Show as table** to see the same information as an accessible table.
@@ -212,7 +218,7 @@ A screen reader announces each person and each week change.
 
 ## Settings
 
-*Site administration › Plugins › Reports › Forum interaction network*
+*Site administration › Plugins › Reports › Forum SNA*
 
 | Setting | Name | Default | What it does |
 |---|---|---|---|
@@ -225,7 +231,7 @@ A screen reader announces each person and each week change.
 
 Threshold values outside their range, for example set from the command line, are brought back into range.
 
-The capability `report/forumnetwork:view` controls who can see the report. By default, it's teachers, non-editing teachers and managers.
+The capability `report/forumsna:view` controls who can see the report. By default, it's teachers, non-editing teachers and managers.
 
 ## How the network is built
 
@@ -246,7 +252,7 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
   - timed discussions and Q and A forums follow the forum's own rules.
 - **No personal data is stored.** The plugin has no database tables; the privacy API reports this.
 - **Cached results are per audience.** Each viewer's network is stored under a key built from everything that decides what they can see, so two people with different access never share a cached result.
-- **Every view is logged** with a *Forum interaction network viewed* event.
+- **Every view is logged** with a *Forum SNA report viewed* event.
 - **No external requests.** Cytoscape.js is bundled with the plugin. Nothing is loaded from a CDN, and there's no tracking.
 
 ## Performance
@@ -273,26 +279,34 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
 2. Replace the code, the same way you installed it:
    - **Git:** run `git pull` in the plugin folder.
    - **ZIP upload:** upload the new ZIP as in [option B](#option-b-upload-a-zip-file). Moodle replaces the existing folder.
-   - **Copied files:** delete the old `forumnetwork` folder first, then copy in the new one, so no old files are left behind.
+   - **Copied files:** delete the old `forumsna` folder first, then copy in the new one, so no old files are left behind.
 3. Go to *Site administration › Notifications*, or run `php admin/cli/upgrade.php --non-interactive`. Moodle purges its caches as part of the upgrade, so no old networks are shown.
+
+### From 0.1.0 (*Forum interaction network*)
+
+Release 0.1.0 was published as *Forum interaction network*, component `report_forumnetwork`, in the folder `report/forumnetwork`. From 0.2.0 the plugin is *Forum SNA*, component `report_forumsna`, so Moodle treats it as a new plugin and keeps nothing from the old one:
+
+1. Note your settings, and any role overrides for `report/forumnetwork:view`.
+2. Uninstall *Forum interaction network* as described in [Uninstalling](#uninstalling), with `--plugins=report_forumnetwork` on the command line, and delete the `forumnetwork` folder.
+3. Install Forum SNA as a new plugin, then enter the settings again, and the role overrides for `report/forumsna:view`.
 
 ## Uninstalling
 
-1. Go to *Site administration › Plugins › Plugins overview*, find *Forum interaction network* and select **Uninstall**, then confirm. From the command line, in the `<moodle>` folder:
+1. Go to *Site administration › Plugins › Plugins overview*, find *Forum SNA* and select **Uninstall**, then confirm. From the command line, in the `<moodle>` folder:
 
    ```bash
-   sudo -u www-data php admin/cli/uninstall_plugins.php --plugins=report_forumnetwork --run
+   sudo -u www-data php admin/cli/uninstall_plugins.php --plugins=report_forumsna --run
    ```
 
 2. Delete the plugin folder, if Moodle didn't offer to do it for you.
 
-The plugin has no database tables, so this removes its settings, capability and cache. Past *Forum interaction network viewed* events stay in the logs, like other events.
+The plugin has no database tables, so this removes its settings, capability and cache. Past *Forum SNA report viewed* events stay in the logs, like other events.
 
 ## Troubleshooting
 
 | What you see | Likely cause | What to do |
 |---|---|---|
-| No *Forum interaction network* under *More › Reports* | The installation isn't finished, or your role lacks `report/forumnetwork:view`. | Visit *Site administration › Notifications*. Check the role's permissions in the course. |
+| No *Forum SNA* under *More › Reports* | The installation isn't finished, or your role lacks `report/forumsna:view`. | Visit *Site administration › Notifications*. Check the role's permissions in the course. |
 | "Sorry, but you need to be part of a group to see this page." | The course uses separate groups, you can't access all groups, and you aren't in a group. | Add yourself to a group, or give your role *Access all groups*. |
 | "There are no forums in this course that you can see." | The course has no forums, or they are hidden from you or restricted. | Add a forum, or check its visibility and access restrictions. |
 | "No roles are set as graded roles, so the report cannot tell who the students are." | The *Graded roles* setting is empty. | Tick *Student* at *Site administration › Grades › General settings › Graded roles*. |
@@ -320,7 +334,26 @@ More colours become hard to tell apart, especially for colour-blind users. The f
 **Does it work with Moodle's dark mode?**
 Yes. The report follows the theme's colours, and switches to its own dark-mode palette on themes that support it.
 
-![The forum interaction network in dark mode](docs/screenshots/dark-mode.png)
+![Forum SNA in dark mode](docs/screenshots/dark-mode.png)
+
+## Roadmap
+
+Plans, not promises. Dates depend on feedback and on [sponsorship](#institutional-support--custom-extensions). Suggestions are welcome in the [issue tracker](https://github.com/cyruschan360/moodle-report_forumsna/issues).
+
+**Now: 0.2**
+- First release in the Moodle plugins directory, with release ZIPs on GitHub.
+- Feedback from pilot courses on the flagging rule and its defaults.
+
+**Next: 1.0 (stable)**
+- Download the table as CSV, Excel or ODS, with Moodle's standard download formats.
+- Translations through [AMOS](https://lang.moodle.org/), Moodle's translation tool.
+- Support for each new Moodle release, as it comes out.
+
+**Under consideration**
+- More SNA measures, such as betweenness centrality, to find students who link groups together.
+- Arrows showing who replies to whom.
+- A view across several courses or a category, for programme leaders.
+- A summary of flagged students, sent to tutors on a schedule.
 
 ## Development
 
@@ -345,13 +378,13 @@ You need a Moodle 4.5 or later checkout with the plugin installed as above, its 
    ```
 
    ```bash
-   vendor/bin/phpunit --testsuite report_forumnetwork_testsuite
+   vendor/bin/phpunit --testsuite report_forumsna_testsuite
    ```
 
    To run one file, give its path from `<moodle>` (on Moodle 5.1 and later, it starts with `public/`):
 
    ```bash
-   vendor/bin/phpunit report/forumnetwork/tests/local/network_builder_test.php
+   vendor/bin/phpunit report/forumsna/tests/local/network_builder_test.php
    ```
 
    The set-up needs the `en_AU.UTF-8` locale on the server, and `max_input_vars` of at least 5000 in PHP's command-line settings.
@@ -367,10 +400,10 @@ You need a Moodle 4.5 or later checkout with the plugin installed as above, its 
    ```
 
    ```bash
-   vendor/bin/behat --config <behat dataroot>/behatrun/behat/behat.yml --tags=@report_forumnetwork
+   vendor/bin/behat --config <behat dataroot>/behatrun/behat/behat.yml --tags=@report_forumsna
    ```
 
-   Scenarios tagged `@javascript` need Selenium and Chrome. To run the others without a browser, use `--tags='@report_forumnetwork&&~@javascript'`.
+   Scenarios tagged `@javascript` need Selenium and Chrome. To run the others without a browser, use `--tags='@report_forumsna&&~@javascript'`.
 
 Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/) on Moodle 4.5 to 5.3: PHP lint, the Moodle code and PHPDoc checkers, Mustache and JavaScript lint, PHPUnit and Behat. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
@@ -388,31 +421,33 @@ Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle
 | `tests/event/report_viewed_test.php` | The view event, its URL and its validation. |
 | `tests/lib_test.php` | The navigation link, default permissions, block page types, supported log stores and the cache definition. |
 | `tests/privacy/provider_test.php` | The privacy API. |
-| `tests/behat/report_forumnetwork.feature` | The whole page: figures, navigation, permissions, groups, the forum selector, notices, table-only mode, the credit link and the week slider. |
+| `tests/behat/report_forumsna.feature` | The whole page: figures, navigation, permissions, groups, the forum selector, notices, table-only mode, the credit link and the week slider. |
 
 ### JavaScript
 
 The built AMD modules in `amd/build` are committed, so installing needs no build step. After changing `amd/src`, rebuild from `<moodle>` (after `npm install` there):
 
 ```bash
-npx grunt amd --root=report/forumnetwork
+npx grunt amd --root=report/forumsna
 ```
 
 `amd/src/stats.js` mirrors `network_builder::compute_stats()` in PHP, so the table and the diagram always agree. Change both together.
 
+## Institutional Support & Custom Extensions
+
+Maintained by Gigantic Work. For institutional deployment, custom report exports, feature sponsorship, or SLA support for Forum SNA, see [https://gigantic.work/plugins/forum-sna/](https://gigantic.work/plugins/forum-sna/).
+
+- **Institutional deployment:** installing, configuring and rolling out the report across faculties, with staff guidance.
+- **Custom report exports:** the network and its figures in your own formats, or fed into your analytics.
+- **Feature sponsorship:** fund an item on the [roadmap](#roadmap), or one of your own. Sponsored features are released to everyone under the GPL.
+- **SLA support:** agreed response times for upgrades and issues.
+
+**Funding.** The **Sponsor** button at the top of this repository links to the same page. Bug reports and questions are free, in the [issue tracker](https://github.com/cyruschan360/moodle-report_forumsna/issues).
+
 ## Credits
 
 - [Cytoscape.js](https://js.cytoscape.org/) 3.35.0 (MIT licence) draws the diagram.
-- Built by [Gigantic Work](https://gigantic.work/).
-
-## About Gigantic Work
-
-[Gigantic Work](https://gigantic.work/) designs and builds digital learning platforms. Its services include:
-- [Moodle plugin development](https://gigantic.work/moodle-plugin-development/);
-- [learning platform projects](https://gigantic.work/learning-platforms/);
-- learning analytics like this report.
-
-If you would like a custom report, an integration, or help reading your course data, [get in touch](https://gigantic.work/).
+- Built by [Gigantic Work](https://gigantic.work/), which also offers [Moodle plugin development](https://gigantic.work/moodle-plugin-development/).
 
 ## License
 

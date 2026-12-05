@@ -14,10 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\event;
+namespace report_forumsna\event;
 
 /**
- * Event triggered when the forum interaction network report is viewed.
+ * Event triggered when the Forum SNA report is viewed.
  *
  * @property-read array $other {
  *      Extra information about the event.
@@ -26,7 +26,7 @@ namespace report_forumnetwork\event;
  *      - int forumid: Course module id of the forum filter (0 for all forums).
  * }
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -45,7 +45,7 @@ class report_viewed extends \core\event\base {
      * @return string
      */
     public static function get_name() {
-        return get_string('eventreportviewed', 'report_forumnetwork');
+        return get_string('eventreportviewed', 'report_forumsna');
     }
 
     /**
@@ -54,7 +54,7 @@ class report_viewed extends \core\event\base {
      * @return string
      */
     public function get_description() {
-        return "The user with id '$this->userid' viewed the forum interaction network report " .
+        return "The user with id '$this->userid' viewed the Forum SNA report " .
             "for the course with id '$this->courseid'.";
     }
 
@@ -68,7 +68,7 @@ class report_viewed extends \core\event\base {
         if (!empty($this->other['forumid'])) {
             $params['forum'] = $this->other['forumid'];
         }
-        return new \core\url('/report/forumnetwork/index.php', $params);
+        return new \core\url('/report/forumsna/index.php', $params);
     }
 
     /**

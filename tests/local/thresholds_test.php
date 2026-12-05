@@ -14,17 +14,17 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
-namespace report_forumnetwork\local;
+namespace report_forumsna\local;
 
-#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumnetwork\local\thresholds::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\report_forumsna\local\thresholds::class)]
 /**
  * Tests for the flagging rule.
  *
- * @package    report_forumnetwork
+ * @package    report_forumsna
  * @category   test
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \report_forumnetwork\local\thresholds
+ * @covers     \report_forumsna\local\thresholds
  */
 final class thresholds_test extends \advanced_testcase {
     /**
@@ -74,21 +74,21 @@ final class thresholds_test extends \advanced_testcase {
         // The defaults are installed with the plugin.
         $this->assertSame(['connections' => 2, 'activedays' => 2, 'window' => 3], thresholds::from_config()->to_array());
 
-        set_config('connectionthreshold', 4, 'report_forumnetwork');
-        set_config('activitythreshold', 0, 'report_forumnetwork');
-        set_config('activitywindow', 8, 'report_forumnetwork');
+        set_config('connectionthreshold', 4, 'report_forumsna');
+        set_config('activitythreshold', 0, 'report_forumsna');
+        set_config('activitywindow', 8, 'report_forumsna');
         $this->assertSame(['connections' => 4, 'activedays' => 0, 'window' => 8], thresholds::from_config()->to_array());
 
         // Settings that were never saved fall back to the defaults.
         foreach (['connectionthreshold', 'activitythreshold', 'activitywindow'] as $name) {
-            unset_config($name, 'report_forumnetwork');
+            unset_config($name, 'report_forumsna');
         }
         $this->assertSame(['connections' => 2, 'activedays' => 2, 'window' => 3], thresholds::from_config()->to_array());
 
         // Values the settings page cannot produce (set from the command line, say) are kept in range.
-        set_config('connectionthreshold', 99, 'report_forumnetwork');
-        set_config('activitythreshold', -3, 'report_forumnetwork');
-        set_config('activitywindow', 'abc', 'report_forumnetwork');
+        set_config('connectionthreshold', 99, 'report_forumsna');
+        set_config('activitythreshold', -3, 'report_forumsna');
+        set_config('activitywindow', 'abc', 'report_forumsna');
         $this->assertSame(['connections' => 10, 'activedays' => 0, 'window' => 1], thresholds::from_config()->to_array());
     }
 

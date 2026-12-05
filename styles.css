@@ -1,12 +1,12 @@
 /**
- * Forum interaction network report.
+ * Forum SNA report.
  *
  * Colours follow the theme through Bootstrap variables, with fallbacks for
  * Moodle 4.5 (Bootstrap 4: --primary) and 5.x (Bootstrap 5: --bs-primary).
  * Group and flag colours are fixed steps checked for colour-blind safety, with
  * separate steps for dark mode.
  */
-.report-forumnetwork {
+.report-forumsna {
     --rfn-primary: var(--bs-primary, var(--primary, #0f6cbf));
     --rfn-accent: var(--bs-warning, var(--warning, #f0ad4e));
     --rfn-surface: var(--bs-body-bg, #fff);
@@ -24,7 +24,7 @@
     overflow: hidden;
 }
 
-[data-bs-theme="dark"] .report-forumnetwork {
+[data-bs-theme="dark"] .report-forumsna {
     --rfn-edge: #7b828a;
     --rfn-flag: #dc3c3d;
     --rfn-g0: #338ced;
@@ -34,17 +34,17 @@
 }
 
 /* Let the report, forum and group selectors above the report wrap on narrow screens. */
-#page-report-forumnetwork-index .tertiary-navigation {
+#page-report-forumsna-index .tertiary-navigation {
     flex-wrap: wrap;
 }
 
-#page-report-forumnetwork-index .tertiary-navigation select {
+#page-report-forumsna-index .tertiary-navigation select {
     max-width: 100%;
 }
 
 /* Header and footer bars. */
-.report-forumnetwork .rfn-top,
-.report-forumnetwork .rfn-foot {
+.report-forumsna .rfn-top,
+.report-forumsna .rfn-foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -53,50 +53,50 @@
     background: var(--rfn-elevated);
 }
 
-.report-forumnetwork .rfn-top {
+.report-forumsna .rfn-top {
     justify-content: space-between;
     border-bottom: 1px solid var(--rfn-border);
 }
 
-.report-forumnetwork .rfn-foot {
+.report-forumsna .rfn-foot {
     border-top: 1px solid var(--rfn-border);
 }
 
-.report-forumnetwork .rfn-titles {
+.report-forumsna .rfn-titles {
     display: flex;
     flex-direction: column;
     min-width: 0;
 }
 
-.report-forumnetwork .rfn-title {
+.report-forumsna .rfn-title {
     margin: 0;
     font-size: 1.15rem;
     font-weight: 700;
 }
 
-.report-forumnetwork .rfn-subtitle {
+.report-forumsna .rfn-subtitle {
     font-family: var(--rfn-mono);
     font-size: .78rem;
     color: var(--rfn-muted);
     letter-spacing: .02em;
 }
 
-.report-forumnetwork .rfn-toggle {
+.report-forumsna .rfn-toggle {
     margin: 0;
     font-size: .88rem;
 }
 
-.report-forumnetwork .rfn-toggle .form-check-input {
+.report-forumsna .rfn-toggle .form-check-input {
     accent-color: var(--rfn-primary);
 }
 
 /* Body: the diagram takes the space; the side panel wraps below it on narrow screens. */
-.report-forumnetwork .rfn-body {
+.report-forumsna .rfn-body {
     display: flex;
     flex-wrap: wrap;
 }
 
-.report-forumnetwork .rfn-graphwrap {
+.report-forumsna .rfn-graphwrap {
     position: relative;
     flex: 999 1 420px;
     min-width: 0;
@@ -104,7 +104,7 @@
     background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--rfn-primary) 8%, transparent), transparent 70%);
 }
 
-.report-forumnetwork .rfn-graph {
+.report-forumsna .rfn-graph {
     width: 100%;
     aspect-ratio: 640 / 420;
     min-height: 300px;
@@ -113,17 +113,17 @@
     outline: none;
 }
 
-.report-forumnetwork .rfn-graph:focus-visible {
+.report-forumsna .rfn-graph:focus-visible {
     box-shadow: 0 0 0 .2rem var(--rfn-primary);
 }
 
-.report-forumnetwork .rfn-noscript {
+.report-forumsna .rfn-noscript {
     padding: 2rem 1rem;
     text-align: center;
     color: var(--rfn-muted);
 }
 
-.report-forumnetwork .rfn-side {
+.report-forumsna .rfn-side {
     display: flex;
     flex: 1 1 260px;
     flex-direction: column;
@@ -132,25 +132,25 @@
     border-left: 1px solid var(--rfn-border);
 }
 
-.report-forumnetwork.rfn-nograph .rfn-side {
+.report-forumsna.rfn-nograph .rfn-side {
     border-left: 0;
 }
 
 @media (max-width: 820px) {
-    .report-forumnetwork .rfn-side {
+    .report-forumsna .rfn-side {
         border-left: 0;
         border-top: 1px solid var(--rfn-border);
     }
 }
 
 /* KPI tiles. */
-.report-forumnetwork .rfn-kpis {
+.report-forumsna .rfn-kpis {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: .45rem;
 }
 
-.report-forumnetwork .rfn-kpi {
+.report-forumsna .rfn-kpi {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -160,31 +160,31 @@
     background: var(--rfn-elevated);
 }
 
-.report-forumnetwork .rfn-kpi strong {
+.report-forumsna .rfn-kpi strong {
     font-family: var(--rfn-mono);
     font-size: 1.25rem;
     font-variant-numeric: tabular-nums;
 }
 
-.report-forumnetwork .rfn-kpi span {
+.report-forumsna .rfn-kpi span {
     font-size: .78rem;
     color: var(--rfn-muted);
     text-align: end;
 }
 
-.report-forumnetwork .rfn-risk strong {
+.report-forumsna .rfn-risk strong {
     color: var(--rfn-flag);
 }
 
 /* Hint and detail card. */
-.report-forumnetwork .rfn-hint {
+.report-forumsna .rfn-hint {
     margin: 0;
     font-size: .86rem;
     line-height: 1.55;
     color: var(--rfn-muted);
 }
 
-.report-forumnetwork .rfn-dot {
+.report-forumsna .rfn-dot {
     display: inline-block;
     width: 9px;
     height: 9px;
@@ -192,7 +192,7 @@
     background: var(--rfn-flag);
 }
 
-.report-forumnetwork .rfn-card {
+.report-forumsna .rfn-card {
     display: flex;
     flex-direction: column;
     gap: .6rem;
@@ -215,19 +215,19 @@
     }
 }
 
-.report-forumnetwork .rfn-card-head {
+.report-forumsna .rfn-card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
 }
 
-.report-forumnetwork .rfn-card-name {
+.report-forumsna .rfn-card-name {
     font-size: 1rem;
     overflow-wrap: anywhere;
 }
 
-.report-forumnetwork .rfn-flag {
+.report-forumsna .rfn-flag {
     flex-shrink: 0;
     padding: .1rem .4rem;
     border: 1px solid var(--rfn-flag);
@@ -236,11 +236,11 @@
     color: var(--rfn-flag);
 }
 
-.report-forumnetwork .rfn-card-group {
+.report-forumsna .rfn-card-group {
     margin-top: -.4rem;
 }
 
-.report-forumnetwork .rfn-card-grid {
+.report-forumsna .rfn-card-grid {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: .3rem .75rem;
@@ -248,12 +248,12 @@
     font-size: .84rem;
 }
 
-.report-forumnetwork .rfn-card-grid dt {
+.report-forumsna .rfn-card-grid dt {
     font-weight: 400;
     color: var(--rfn-muted);
 }
 
-.report-forumnetwork .rfn-card-grid dd {
+.report-forumsna .rfn-card-grid dd {
     margin: 0;
     font-family: var(--rfn-mono);
     font-weight: 700;
@@ -261,14 +261,14 @@
     text-align: end;
 }
 
-.report-forumnetwork .rfn-spark {
+.report-forumsna .rfn-spark {
     display: flex;
     align-items: flex-end;
     gap: 3px;
     height: 46px;
 }
 
-.report-forumnetwork .rfn-bar {
+.report-forumsna .rfn-bar {
     flex: 1;
     min-height: 2px;
     border-radius: 2px 2px 0 0;
@@ -276,17 +276,17 @@
     transition: opacity .2s;
 }
 
-.report-forumnetwork .rfn-bar-off {
+.report-forumsna .rfn-bar-off {
     opacity: .25;
 }
 
-.report-forumnetwork .rfn-card-links {
+.report-forumsna .rfn-card-links {
     display: flex;
     gap: .4rem;
 }
 
 /* Diagram overlays: zoom buttons, tooltip, legend. */
-.report-forumnetwork .rfn-zoom {
+.report-forumsna .rfn-zoom {
     position: absolute;
     top: .9rem;
     right: .9rem;
@@ -295,13 +295,13 @@
     gap: .25rem;
 }
 
-.report-forumnetwork .rfn-zoom .btn {
+.report-forumsna .rfn-zoom .btn {
     min-width: 2rem;
     line-height: 1.1;
     opacity: .9;
 }
 
-.report-forumnetwork .rfn-tooltip {
+.report-forumsna .rfn-tooltip {
     position: absolute;
     z-index: 5;
     padding: .2rem .5rem;
@@ -315,7 +315,7 @@
     transform: translateX(-50%);
 }
 
-.report-forumnetwork .rfn-legend {
+.report-forumsna .rfn-legend {
     display: flex;
     flex-wrap: wrap;
     gap: .25rem .9rem;
@@ -326,51 +326,51 @@
     color: var(--rfn-muted);
 }
 
-.report-forumnetwork .rfn-legend li {
+.report-forumsna .rfn-legend li {
     display: inline-flex;
     align-items: center;
     gap: .35rem;
 }
 
-.report-forumnetwork .rfn-legend-plain .rfn-legend-group {
+.report-forumsna .rfn-legend-plain .rfn-legend-group {
     display: none;
 }
 
-.report-forumnetwork .rfn-swatch {
+.report-forumsna .rfn-swatch {
     display: inline-block;
     width: .7rem;
     height: .7rem;
     border-radius: 50%;
 }
 
-.report-forumnetwork .rfn-g0 {
+.report-forumsna .rfn-g0 {
     background: var(--rfn-g0);
 }
 
-.report-forumnetwork .rfn-g1 {
+.report-forumsna .rfn-g1 {
     background: var(--rfn-g1);
 }
 
-.report-forumnetwork .rfn-g2 {
+.report-forumsna .rfn-g2 {
     background: var(--rfn-g2);
 }
 
-.report-forumnetwork .rfn-gother {
+.report-forumsna .rfn-gother {
     background: var(--rfn-gother);
 }
 
-.report-forumnetwork .rfn-tutorswatch {
+.report-forumsna .rfn-tutorswatch {
     background: var(--bs-body-color, #1d2125);
 }
 
-.report-forumnetwork .rfn-flagswatch {
+.report-forumsna .rfn-flagswatch {
     background: var(--rfn-flag);
     outline: 1.5px dashed var(--rfn-flag);
     outline-offset: 2px;
 }
 
 /* Footer: play button and week slider. */
-.report-forumnetwork .rfn-play {
+.report-forumsna .rfn-play {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -379,7 +379,7 @@
     padding: 0;
 }
 
-.report-forumnetwork .rfn-play-icon {
+.report-forumsna .rfn-play-icon {
     display: inline-block;
     width: 0;
     height: 0;
@@ -388,35 +388,35 @@
     border-color: transparent transparent transparent currentColor;
 }
 
-.report-forumnetwork .rfn-playing .rfn-play-icon {
+.report-forumsna .rfn-playing .rfn-play-icon {
     width: 10px;
     height: 12px;
     border-width: 0 3px;
     border-color: currentColor;
 }
 
-.report-forumnetwork .rfn-weeks {
+.report-forumsna .rfn-weeks {
     margin: 0;
     font-size: .88rem;
     color: var(--rfn-muted);
 }
 
-.report-forumnetwork .rfn-weeks strong {
+.report-forumsna .rfn-weeks strong {
     color: var(--bs-body-color, inherit);
 }
 
-.report-forumnetwork .rfn-range {
+.report-forumsna .rfn-range {
     flex: 1 1 200px;
     max-width: 420px;
     accent-color: var(--rfn-primary);
     cursor: pointer;
 }
 
-.report-forumnetwork .rfn-range:disabled {
+.report-forumsna .rfn-range:disabled {
     cursor: default;
 }
 
-.report-forumnetwork .rfn-visually-hidden {
+.report-forumsna .rfn-visually-hidden {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -450,11 +450,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .report-forumnetwork .rfn-card {
+    .report-forumsna .rfn-card {
         animation: none;
     }
 
-    .report-forumnetwork .rfn-bar {
+    .report-forumsna .rfn-bar {
         transition: none;
     }
 }

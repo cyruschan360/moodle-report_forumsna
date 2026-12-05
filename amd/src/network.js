@@ -14,10 +14,10 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Forum interaction network report: week slider, play, colour toggle, KPIs,
+ * Forum SNA report: week slider, play, colour toggle, KPIs,
  * detail card, accessible table and keyboard navigation.
  *
- * @module     report_forumnetwork/network
+ * @module     report_forumsna/network
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -25,9 +25,9 @@
 import {getStrings} from 'core/str';
 import Templates from 'core/templates';
 import Notification from 'core/notification';
-import NetworkGraph from 'report_forumnetwork/graph';
-import {computeLayout} from 'report_forumnetwork/layout';
-import {allEdges, computeStats, formatDensity} from 'report_forumnetwork/stats';
+import NetworkGraph from 'report_forumsna/graph';
+import {computeLayout} from 'report_forumsna/layout';
+import {allEdges, computeStats, formatDensity} from 'report_forumsna/stats';
 
 /** @type {number} Milliseconds per week when playing. */
 const PLAY_INTERVAL = 700;
@@ -77,7 +77,7 @@ const fill = (text, values = {}) => text.replace(/\[\[(\w+)\]\]/g, (match, name)
  * @returns {Promise<Object>} Strings by key, plus decsep.
  */
 const loadStrings = async() => {
-    const requests = STRING_KEYS.map(({key, param}) => ({key, component: 'report_forumnetwork', param}));
+    const requests = STRING_KEYS.map(({key, param}) => ({key, component: 'report_forumsna', param}));
     requests.push({key: 'decsep', component: 'langconfig'});
     const values = await getStrings(requests);
     const strings = {};
@@ -326,7 +326,7 @@ class Report {
             region.replaceChildren(...this.hint.map((node) => node.cloneNode(true)));
             return;
         }
-        Templates.renderForPromise('report_forumnetwork/detail', this.detailContext(this.selected))
+        Templates.renderForPromise('report_forumsna/detail', this.detailContext(this.selected))
             .then(({html, js}) => {
                 if (token === this.renderToken) {
                     Templates.replaceNodeContents(region, html, js);
