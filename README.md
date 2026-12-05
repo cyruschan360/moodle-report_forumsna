@@ -26,6 +26,7 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
 - [Privacy and security](#privacy-and-security)
 - [Performance](#performance)
 - [Accessibility](#accessibility)
+- [Translating](#translating)
 - [Upgrading](#upgrading)
 - [Uninstalling](#uninstalling)
 - [Troubleshooting](#troubleshooting)
@@ -55,6 +56,7 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
 - **A detail card** for any student. It shows:
   - replies posted and received;
   - peers connected;
+  - their *bridging* score: how much they link other students together (see [How the network is built](#how-the-network-is-built));
   - active days;
   - a weekly activity sparkline;
   - links to their profile and forum posts.
@@ -63,10 +65,19 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
   - **Group:** Moodle's group menu. In courses set to *No groups*, where Moodle shows no group menu, the report offers the course's groups in a menu of its own.
   - **Cohort:** the students in one cohort. The menu lists the site and category cohorts with members in the course.
   - **Colour by tutorial group**, a switch on the diagram.
+  - **Show who replies to whom**, a switch that adds arrows to the lines: an arrow points at the person who was replied to.
+- **Find a student**, a search field above the diagram: type part of a name to ring the people who match, fade everyone else, and show only their rows in the table. Press Enter to select the first of them.
+- **The table**, under **Show as table**, with the same figures for every student. **Download** it as CSV, Excel, ODS or any other format your site offers, for the week on the slider.
+- **A category overview** for programme leaders: every course in a category at its current week, and the students flagged in two or more of them. See [Category overview](#category-overview).
+- **Weekly summaries** for tutors who ask for them: a message every Monday listing the students to check in with. See [Weekly summaries](#weekly-summaries).
 
 | Select a student | Replay the early weeks |
 |---|---|
-| ![A flagged student selected, with the detail card showing their replies, peers and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and more students flagged](docs/screenshots/early-weeks.png) |
+| ![A flagged student selected, with the detail card showing their replies, peers, bridging score and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and fewer students flagged](docs/screenshots/early-weeks.png) |
+| **Find a student** | **Show who replies to whom** |
+| ![A search for "keiko" rings Keiko Tanaka in the diagram and fades everyone else](docs/screenshots/find-student.png) | ![Arrows on the replies of a selected student who links the tutorial groups](docs/screenshots/reply-arrows.png) |
+
+![The table under "Show as table", with a Bridging column and a Download button below it](docs/screenshots/table.png)
 
 ## Requirements
 
@@ -77,6 +88,9 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
 | **Database** | Any database your Moodle version supports. CI tests PostgreSQL and MariaDB. |
 | **Log store** | Optional. The standard log, or another internal log store, gives the active-day figures. Without one, the report still works and flags students on connections only. |
 | **Browser** | Any browser Moodle supports. The diagram needs JavaScript; without it, the report shows the same figures as a table. |
+| **Cron** | Only for the weekly summaries: Moodle's cron must run, as it should on any site. |
+
+**Support for Moodle releases.** Each release supports the Moodle versions in the table above. The tests run every week against them and against Moodle's development branch, so problems with a new Moodle release show up before it comes out. A new Moodle version is added once it is released and the tests pass on it.
 
 ## Installation
 
@@ -150,7 +164,7 @@ Do one of these:
 
 ### Check the installation
 
-1. Go to *Site administration › Plugins › Plugins overview* and search for `forumsna`. *Forum SNA* should be listed under *Reports*, with release 0.2.0 or later.
+1. Go to *Site administration › Plugins › Plugins overview* and search for `forumsna`. *Forum SNA* should be listed under *Reports*, with release 1.0.0 or later.
 2. Open a course where you are a teacher. **More › Reports** should now list **Forum SNA**.
 
 ## Setting up
@@ -169,7 +183,9 @@ The report works straight after installation with sensible defaults. Go through 
    - To change it for the whole site, go to *Site administration › Users › Permissions › Define roles*, edit the role and search for `forumsna`.
    - To change it for one course, go to the course's *Participants* page and choose **Permissions** from the menu at the top.
    - The report shows named students' activity, so the capability carries a personal-data risk. Give it only to staff who support students. Whatever their role, viewers only see forum data they could already see in the forums.
-5. **Sites with several web servers:** computed networks are kept in Moodle's application cache, as *Computed forum networks*. Make sure application caches are shared between your servers, as Moodle requires anyway. You can map the cache to a store, such as Redis, at *Site administration › Plugins › Caching › Configuration*.
+   - The **category overview** needs `report/forumsna:viewcategory` in the category, which only managers have by default, **and** `report/forumsna:view` in each course it lists. To give programme leaders the overview, assign them a role with both in their category, for example *Manager*, or a role of your own based on *Non-editing teacher* with `report/forumsna:viewcategory` allowed.
+5. **Weekly summaries (optional).** They are on by default: teachers see an **Email me a weekly summary** button on the report. The scheduled task *Send Forum SNA weekly summaries* sends them every Monday at about 6:00, in the server's time zone. To change the day or time, edit the task at *Site administration › Server › Tasks › Scheduled tasks*. To turn summaries off, untick **Allow weekly summaries** in the plugin's settings. People choose how they get them (notification, email or both) in their own *Notification preferences*, under *Weekly summary of students to check in with*.
+6. **Sites with several web servers:** computed networks are kept in Moodle's application cache, as *Computed forum networks*. Make sure application caches are shared between your servers, as Moodle requires anyway. You can map the cache to a store, such as Redis, at *Site administration › Plugins › Caching › Configuration*.
 
 ### For each course
 
@@ -203,8 +219,38 @@ $CFG->forced_plugin_settings = [
 1. Open a course and go to **More › Reports › Forum SNA**.
 2. To focus on part of the course, choose from the **Forum**, **Group** and **Cohort** menus above the report.
 3. Drag the week slider, or press play, to see how the network grew over the course.
-4. Click a node, or a name in the table, to see that student's figures.
-5. Open **Show as table** to see the same information as an accessible table.
+4. Click a node, or a name in the table, to see that student's figures. To find someone, type part of their name in **Find a student**, then press Enter to select them; press Escape to clear the search.
+5. Turn on **Show who replies to whom** to see the direction of the replies.
+6. Open **Show as table** to see the same information as an accessible table. To save it, choose a format under the table and select **Download**. The file is for the week on the slider, with the forum, group and cohort chosen in the menus.
+7. To get the flagged students by message every week, select **Email me a weekly summary**.
+
+### Category overview
+
+Programme leaders and managers can see every course of a category at once:
+
+1. Go to the category, for example from *Site administration › Courses › Manage courses and categories*, or the course index.
+2. Choose **Forum SNA** from the category's **More** menu.
+
+The overview lists the courses of the category and its subcategories, each at its current week:
+
+- the week, students, connections, density, students flagged, and the share flagged, with a link to the course's report;
+- then the **students flagged in two or more courses**, with those courses.
+
+By default it shows the courses **in progress**: started, and with no end date or one still to come. Choose **All** in the **Courses** menu to include the others. Both tables can be downloaded.
+
+![The category overview: four courses with their figures, then three students flagged in two or more courses](docs/screenshots/category-overview.png)
+
+A course is only listed if you can see its report. If you only see some of its groups, because it uses separate groups and you can't access all groups, it is listed without figures: open its report for your groups' figures. Above the **Largest category overview** setting, the overview links to the subcategories instead.
+
+### Weekly summaries
+
+Select **Email me a weekly summary** on a course's report to get, every week, a message listing the students the report flags there, each with the reason: few connections, few active days, or both. Each person subscribes for themselves, course by course; select **Stop weekly summaries** to stop.
+
+- The summary uses the course's current week and the site's flagging rule, and shows what the report would show you: if you only see your own groups, it covers those groups.
+- It only comes when someone is flagged, and only while the course is in progress.
+- If you lose access to the report, for example when your enrolment ends, summaries stop; they start again if your access comes back.
+
+![A weekly summary in Moodle's notifications: five students, each with the reason they are flagged](docs/screenshots/weekly-summary.png)
 
 ### Keyboard use
 
@@ -215,6 +261,8 @@ Tab to the diagram, then:
 | Arrow keys | Move between people |
 | Enter or Space | Select |
 | Escape | Clear the selection |
+
+In **Find a student**, Enter selects the first person found and Escape clears the search.
 | `+`, `-`, `0` | Zoom in, zoom out, fit to view |
 
 A screen reader announces each person and each week change.
@@ -228,13 +276,15 @@ A screen reader announces each person and each week change.
 | Connection threshold | `connectionthreshold` | 2 | Flag students with this many peer connections or fewer (0 to 10). The Tutor counts as one. |
 | Active-day threshold | `activitythreshold` | 2 | Flag students with this many active days or fewer in the activity window (0 to 20). |
 | Activity window | `activitywindow` | 3 weeks | The weeks, ending at the selected week, over which active days are counted (1 to 8). |
-| Largest network to draw | `maxnodes` | 300 people | Bigger courses show the table only, so the page stays fast. |
+| Largest network to draw | `maxnodes` | 300 people | Bigger courses show the table only, so the page stays fast. Bridging scores are only computed for networks this size or smaller. |
+| Largest category overview | `maxcourses` | 50 courses | Above this number of courses (25, 50, 100 or 200), the category overview links to the subcategories instead of building every course's network. |
 | Reuse results for | `cachettl` | 5 minutes | How long a computed network is cached, in seconds (`300`). `0` turns the cache off. |
 | Show credit link | `showcredit` | On | A small "by Gigantic Work" credit and methodology link below the report. |
+| Allow weekly summaries | `summaries` | On | Lets people subscribe to a weekly summary of a course's flagged students. Turning it off stops all summaries and hides the button; subscriptions are kept. |
 
 Threshold values outside their range, for example set from the command line, are brought back into range.
 
-The capability `report/forumsna:view` controls who can see the report. By default, it's teachers, non-editing teachers and managers.
+The capability `report/forumsna:view` controls who can see the report, download it and subscribe to its summary. By default, it's teachers, non-editing teachers and managers. `report/forumsna:viewcategory` controls the category overview; by default, it's managers.
 
 ## How the network is built
 
@@ -243,6 +293,8 @@ The capability `report/forumsna:view` controls who can see the report. By defaul
 - **A connection** is made when one person replies to another person's forum post. Opening posts and replies to yourself don't count. Replies to or from people who are neither students nor staff (for example, former students) are left out.
 - **Active days** are the days on which a student did something in the course that Moodle logs as participation (for example viewing, posting or submitting). Each day counts once, however much happened. Actions done through *Log in as* don't count.
 - **Weeks** run from the course start date to its end date, or to today if it has none. The slider covers up to the latest 52 weeks.
+- **Bridging** is a student's *betweenness centrality* in the students' own network, as a percentage. Take every pair of other students who are connected, directly or through others: bridging is the share of the shortest paths between them that pass through this student. The Tutor is left out, so a high score means a student who links other students who would otherwise be apart. With fewer than three students, every score is 0. It is computed for the week on the slider, and only when the diagram is drawn.
+- **Direction** counts each reply from the person who wrote it to the person they replied to. The arrows are a visual aid: the table gives replies posted and received.
 
 The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/) explains the measures and how to act on them.
 
@@ -254,9 +306,11 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
   - only their own groups in separate-groups forums;
   - only the cohorts Moodle would list for them in the course: visible ones, and hidden ones only with `moodle/cohort:view`;
   - timed discussions and Q and A forums follow the forum's own rules.
-- **No personal data is stored.** The plugin has no database tables; the privacy API reports this.
+- **One thing is stored: weekly summary subscriptions.** The table `report_forumsna_subs` records who asked for a summary of which course, and when. The privacy API exports and deletes these records, and they are deleted with the course or the person. The summaries are sent as Moodle notifications, which Moodle's messaging keeps and its own privacy provider covers.
+- **Summaries are built as their recipient.** Each person's summary is built with their own access to the course, in their own language, and stops when they can no longer see the report.
+- **Downloads hold the same data as the page.** They need the same capability as the report. Names that start like a spreadsheet formula (`=`, `+`, `-`, `@`) are prefixed with an apostrophe in CSV, Excel and ODS files, so opening a file never runs one.
 - **Cached results are per audience.** Each viewer's network is stored under a key built from everything that decides what they can see, so two people with different access never share a cached result.
-- **Every view is logged** with a *Forum SNA report viewed* event.
+- **Every view and download is logged**, with the events *Forum SNA report viewed*, *Forum SNA report downloaded* and *Forum SNA category overview viewed*.
 - **No external requests.** Cytoscape.js is bundled with the plugin. Nothing is loaded from a CDN, and there's no tracking.
 
 ## Performance
@@ -268,14 +322,26 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
 - **Browser:**
   - the layout is computed once and is the same on every load;
   - moving the slider only recolours and resizes existing elements.
-- **Large courses:** above the *Largest network to draw* setting, only the table is shown.
+- **Large courses:** above the *Largest network to draw* setting, only the table is shown, without the bridging scores. Bridging takes time proportional to students times connections, so it is only computed for networks that are drawn.
+- **Category overview:** each course's network is built as for its own report, and shares its cache. Above *Largest category overview*, the overview links to the subcategories instead.
+- **Weekly summaries:** the task builds one network per subscriber and course, from the same cache, once a week.
 
 ## Accessibility
 
 - **Colour is never the only cue.** Group names appear in the legend, the tooltip, the detail card and the table, and flags carry a "Check in" label.
 - **Colour-blind safe palettes.** The group colours and the flag red were checked for common colour-vision deficiencies, with separate colours for dark mode.
-- **Keyboard and screen readers.** The diagram can be used from the keyboard, and announces changes through a live region.
+- **Keyboard and screen readers.** The diagram can be used from the keyboard, and announces changes through a live region, including how many people a search finds.
 - **Reduced motion.** Animations are turned off when the user's system asks for reduced motion.
+
+## Translating
+
+Forum SNA's text is in English, in `lang/en/report_forumsna.php`. Once the plugin is in the [Moodle plugins directory](https://moodle.org/plugins/), it can be translated in [AMOS](https://lang.moodle.org/), Moodle's translation tool, like any other plugin:
+
+1. Log in to [lang.moodle.org](https://lang.moodle.org/) and open the translator.
+2. Choose your language and the component `report_forumsna`, and translate the strings.
+3. Once approved, the translations reach sites in Moodle's language packs. Sites get them with *Site administration › Language › Language packs*, or when the packs update.
+
+Please translate in AMOS rather than sending `lang/xx` files in pull requests: AMOS is where language-pack maintainers review them. From 1.0.0, a string whose meaning changes gets a new identifier, so existing translations are never wrong.
 
 ## Upgrading
 
@@ -285,6 +351,16 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
    - **ZIP upload:** upload the new ZIP as in [option B](#option-b-upload-a-zip-file). Moodle replaces the existing folder.
    - **Copied files:** delete the old `forumsna` folder first, then copy in the new one, so no old files are left behind.
 3. Go to *Site administration › Notifications*, or run `php admin/cli/upgrade.php --non-interactive`. Moodle purges its caches as part of the upgrade, so no old networks are shown.
+
+### From 0.2.0
+
+The upgrade creates the plugin's first database table, for weekly summary subscriptions, and adds:
+
+- the settings **Allow weekly summaries** (on) and **Largest category overview** (50), with their defaults;
+- the capability `report/forumsna:viewcategory`, for managers;
+- the notification *Weekly summary of students to check in with*, and the scheduled task *Send Forum SNA weekly summaries*.
+
+Cached networks from 0.2.0 are not reused, because the network format changed.
 
 ### From 0.1.0 (*Forum interaction network*)
 
@@ -304,7 +380,7 @@ Release 0.1.0 was published as *Forum interaction network*, component `report_fo
 
 2. Delete the plugin folder, if Moodle didn't offer to do it for you.
 
-The plugin has no database tables, so this removes its settings, capability and cache. Past *Forum SNA report viewed* events stay in the logs, like other events.
+This removes the plugin's table of summary subscriptions, its settings, capabilities, notification, scheduled task and cache. Past events stay in the logs, and summaries already sent stay in people's notifications, like other events and messages.
 
 ## Troubleshooting
 
@@ -324,6 +400,14 @@ The plugin has no database tables, so this removes its settings, capability and 
 | A member of staff appears as a student | They also hold a student role in the course. | Remove their student role, if it isn't needed. |
 | Someone who replied isn't in the diagram | They aren't a current student or staff: for example, a suspended or unenrolled student. | Nothing: this is expected. |
 | The diagram area stays empty | JavaScript is blocked, or the browser has old JavaScript after an upgrade. | Purge caches, reload the page, and check the browser console. |
+| No **Download** under the table, or no format to choose | All data formats are turned off. | Enable at least one at *Site administration › Plugins › Data formats › Manage data formats*. |
+| No *Bridging* column | The course is bigger than *Largest network to draw*. | Raise that setting, or narrow the report with the group or forum selector. |
+| No **Email me a weekly summary** button | Summaries are turned off. | Tick **Allow weekly summaries** in the plugin's settings. |
+| A weekly summary doesn't arrive | Nobody was flagged; the course hasn't started or has ended; the task hasn't run; or the person turned the notification off. | Check the course dates, the task's last run at *Site administration › Server › Tasks › Scheduled tasks*, and the person's *Notification preferences*. Run the task by hand with `php admin/cli/scheduled_task.php --execute='\report_forumsna\task\send_summaries'`. |
+| No **Forum SNA** in a category's **More** menu | Your role lacks `report/forumsna:viewcategory` in the category. | Assign a role with it, such as *Manager*, in the category. |
+| A course is missing from the category overview | It isn't in progress, or you can't see its report. | Choose **All** in the **Courses** menu, or check your role in the course. |
+| "You see only some groups of this course." | The course uses separate groups, and you can't access all groups. | Open the course's report for your groups' figures. |
+| "This overview would cover N courses, more than the M it is set to show at once." | The category has more courses than *Largest category overview*. | Open a subcategory, show only courses in progress, or raise the setting. |
 
 ## FAQ
 
@@ -332,6 +416,9 @@ In the first weeks most students haven't replied to anyone yet. Move the slider 
 
 **Why do some posts not count?**
 Only replies to *another person's* post count. Opening posts of discussions and replies to yourself are left out. Deleted posts are left out too.
+
+**What does a high bridging score mean?**
+That many of the shortest reply paths between other students go through this student: they link people who would otherwise be apart, often across groups. A student who bridges two groups that don't talk to each other is worth knowing about, both to encourage and because the groups lose their link if they go quiet.
 
 **Why only three group colours?**
 More colours become hard to tell apart, especially for colour-blind users. The first three groups, by name, get their own colour; the rest share "Other or no group". You can also use the **Group** menu to focus on one group.
@@ -345,20 +432,19 @@ Yes. The report follows the theme's colours, and switches to its own dark-mode p
 
 Plans, not promises. Dates depend on feedback and on [sponsorship](#institutional-support--custom-extensions). Suggestions are welcome in the [issue tracker](https://github.com/giganticwork/moodle-report_forumsna/issues).
 
-**Now: 0.2**
-- First release in the Moodle plugins directory, with release ZIPs on GitHub.
-- Feedback from pilot courses on the flagging rule and its defaults.
-
-**Next: 1.0 (stable)**
-- Download the table as CSV, Excel or ODS, with Moodle's standard download formats.
-- Translations through [AMOS](https://lang.moodle.org/), Moodle's translation tool.
-- Support for each new Moodle release, as it comes out.
-
-**Under consideration**
-- More SNA measures, such as betweenness centrality, to find students who link groups together.
+**Delivered in 1.0 (stable)**
+- Download the table as CSV, Excel, ODS, or any data format the site offers.
+- Translation-ready strings, frozen for [AMOS](https://lang.moodle.org/) (see [Translating](#translating)).
+- Tests every week against the supported Moodle versions and Moodle's development branch.
+- A *bridging* score (betweenness centrality), to find students who link others together.
 - Arrows showing who replies to whom.
-- A view across several courses or a category, for programme leaders.
-- A summary of flagged students, sent to tutors on a schedule.
+- A category overview for programme leaders.
+- Weekly summaries of flagged students, for tutors who ask for them.
+
+**Ongoing**
+- Support for each new Moodle release, as it comes out.
+- Translations, as translators contribute them in AMOS.
+- Feedback from courses on the flagging rule and its defaults.
 
 ## Development
 
@@ -416,17 +502,26 @@ Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle
 
 | Test | Covers |
 |---|---|
-| `tests/local/network_builder_test.php` | Building the network and its statistics: node order, reply aggregation, flags at their exact thresholds, density rounding, empty and staff-only networks, ids given as strings, JSON round trips. |
+| `tests/local/network_builder_test.php` | Building the network and its statistics: node order and ids, reply aggregation, reply directions, flags at their exact thresholds, density rounding, bridging scores, empty and staff-only networks, ids given as strings, JSON round trips. |
+| `tests/local/student_table_test.php` | The table and its downloads: columns, rows, the week asked for, escaping for HTML formats, defusing spreadsheet formulas, a CSV file, file names and percentages. |
+| `tests/local/course_summary_test.php` | A course's headline figures, the students flagged and why, and the share flagged. |
+| `tests/local/viewer_groups_test.php` | Which groups a person may see, with separate groups and a default grouping. |
+| `tests/local/category_report_test.php` | The category overview: subcategories, courses in progress, restricted groups, missing permissions, students flagged in several courses, and its downloads. |
+| `tests/local/subscriptions_test.php` | Subscribing and unsubscribing, and deleting by course or person. |
+| `tests/task/send_summaries_test.php` | The weekly summaries: their content, own groups only, subscribers only, nobody flagged, the setting, course dates and lost access. |
+| `tests/observer_test.php` | Subscriptions go when their course or person is deleted. |
 | `tests/local/week_range_test.php` | The week window: missing or inconsistent course dates, week boundaries, and the 52-week cap. |
 | `tests/local/course_data_test.php` | Database queries and permissions: hidden forums, separate and forced group modes, private replies, timed discussions, Q and A forums, enrolment states, graded roles, groupings, cohort membership and visibility, and log time boundaries. |
 | `tests/local/report_test.php` | The report and its cache: the forum, group and cohort filters, expiry to the second, sharing between viewers with the same access, cached notices, empty groups, courses without forums, and courses longer than 52 weeks. |
 | `tests/local/thresholds_test.php` | Reading the flagging rule from the settings, with defaults and clamping. |
 | `tests/local/links_test.php` | Credit links and their campaign parameters. |
-| `tests/output/network_report_test.php` | Template data and rendering: names with markup or invalid UTF-8, density format, week labels, legend, and table-only mode. |
-| `tests/event/report_viewed_test.php` | The view event, its URL and its validation. |
-| `tests/lib_test.php` | The navigation link, default permissions, block page types, supported log stores and the cache definition. |
-| `tests/privacy/provider_test.php` | The privacy API. |
-| `tests/behat/report_forumsna.feature` | The whole page: figures, navigation, permissions, groups, the forum, group and cohort menus, notices, table-only mode, the credit link and the week slider. |
+| `tests/output/network_report_test.php` | Template data and rendering: names with markup or invalid UTF-8, density format, bridging, the download form, whole-sentence strings, week labels, legend, and table-only mode. |
+| `tests/event/*_test.php` | The view, download and category overview events, their URLs and their validation. |
+| `tests/lib_test.php` | The course and category navigation links, default permissions, block page types, supported log stores and the cache definition. |
+| `tests/privacy/provider_test.php` | The privacy API: metadata, contexts, users, export and the three kinds of deletion. |
+| `tests/behat/report_forumsna.feature` | The whole page: figures, navigation, permissions, groups, the forum, group and cohort menus, notices, table-only mode, the credit link, bridging, the download form, the week slider, the reply arrows and finding a student. |
+| `tests/behat/category.feature` | The category overview: figures, students flagged in several courses, courses not in progress, navigation and permissions. |
+| `tests/behat/summaries.feature` | Subscribing and unsubscribing, the setting, and a summary arriving as a notification. |
 
 ### JavaScript
 
@@ -436,7 +531,7 @@ The built AMD modules in `amd/build` are committed, so installing needs no build
 npx grunt amd --root=report/forumsna
 ```
 
-`amd/src/stats.js` mirrors `network_builder::compute_stats()` in PHP, so the table and the diagram always agree. Change both together.
+`amd/src/stats.js` mirrors `network_builder::compute_stats()` and `network_builder::compute_bridging()` in PHP, operation for operation, so the table and the diagram always agree to the last digit. Change both together.
 
 ## Institutional Support & Custom Extensions
 

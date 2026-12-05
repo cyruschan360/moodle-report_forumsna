@@ -28,7 +28,7 @@
     * graphenabled - Whether to draw the diagram.
     * hasactivity - Whether active-day data is available.
     * window - Activity window in weeks.
-    * kpis - {connections, density, flagged} for the starting week.
+    * kpis - {connections, density, flagged} for the starting week, the density formatted as a percentage.
     * week - {current, count, label, valuetext, tablecaption}.
     * graphlabel - Accessible label of the diagram.
     * groups - [{name, slot}] groups with their own colour.
@@ -44,7 +44,7 @@
         "graphenabled": true,
         "hasactivity": true,
         "window": 3,
-        "kpis": {"connections": 3, "density": "50", "flagged": 1},
+        "kpis": {"connections": 3, "density": "50%", "flagged": 1},
         "week": {"current": 4, "count": 12, "label": "week 4", "valuetext": "Week 4, starting 22 September",
             "tablecaption": "Students and their forum interactions up to week 4"},
         "graphlabel": "Network of forum replies up to week 4; 1 students flagged",
@@ -68,12 +68,28 @@
             <h2 class="rfn-title" id="{{uniqid}}-title">{{#str}}pluginname, report_forumsna{{/str}}</h2>
             <span class="rfn-subtitle">{{subtitle}}</span>
         </div>
-        {{#graphenabled}}
-        <div class="form-check rfn-toggle">
-            <input class="form-check-input" type="checkbox" id="{{uniqid}}-colour" data-action="colour" checked disabled>
-            <label class="form-check-label" for="{{uniqid}}-colour">{{#str}}colourbygroup, report_forumsna{{/str}}</label>
+        <div class="rfn-tools">
+            <div class="rfn-search">
+                <label class="rfn-visually-hidden" for="{{uniqid}}-search">{{#str}}findstudent, report_forumsna{{/str}}</label>
+                <input type="search" class="form-control form-control-sm" id="{{uniqid}}-search" data-action="search"
+                    placeholder="{{#str}}findstudent, report_forumsna{{/str}}" autocomplete="off" spellcheck="false"
+                    list="{{uniqid}}-names" aria-describedby="{{uniqid}}-searchhelp" disabled>
+                <datalist id="{{uniqid}}-names" data-region="names"></datalist>
+                <span class="rfn-visually-hidden" id="{{uniqid}}-searchhelp">{{#str}}findstudenthelp, report_forumsna{{/str}}</span>
+            </div>
+            {{#graphenabled}}
+            <div class="rfn-toggles">
+                <div class="form-check rfn-toggle">
+                    <input class="form-check-input" type="checkbox" id="{{uniqid}}-colour" data-action="colour" checked disabled>
+                    <label class="form-check-label" for="{{uniqid}}-colour">{{#str}}colourbygroup, report_forumsna{{/str}}</label>
+                </div>
+                <div class="form-check rfn-toggle">
+                    <input class="form-check-input" type="checkbox" id="{{uniqid}}-direction" data-action="direction" disabled>
+                    <label class="form-check-label" for="{{uniqid}}-direction">{{#str}}showdirection, report_forumsna{{/str}}</label>
+                </div>
+            </div>
+            {{/graphenabled}}
         </div>
-        {{/graphenabled}}
     </div>
     <div class="rfn-body">
         {{#graphenabled}}
@@ -116,7 +132,7 @@
                     <span>{{#str}}connections, report_forumsna{{/str}}</span>
                 </div>
                 <div class="rfn-kpi">
-                    <strong data-region="kpi-density">{{kpis.density}}%</strong>
+                    <strong data-region="kpi-density">{{kpis.density}}</strong>
                     <span>{{#str}}density, report_forumsna{{/str}}</span>
                 </div>
                 <div class="rfn-kpi rfn-risk">
@@ -136,7 +152,7 @@
             <span class="rfn-visually-hidden" data-region="play-label">{{#str}}play, report_forumsna{{/str}}</span>
         </button>
         <label class="rfn-weeks" for="{{uniqid}}-week">
-            <span>{{#str}}showactivityupto, report_forumsna{{/str}} <strong data-region="week-label">{{week.label}}</strong></span>
+            <span>{{#str}}showactivityupto, report_forumsna, <strong data-region="week-label">{{week.label}}</strong>{{/str}}</span>
         </label>
         <input type="range" class="rfn-range" id="{{uniqid}}-week" data-action="week" min="1" max="{{week.count}}"
             value="{{week.current}}" step="1" aria-valuetext="{{week.valuetext}}" disabled>

@@ -80,6 +80,9 @@ final class network_builder_test extends \advanced_testcase {
         $this->assertTrue($network['nodes'][0]['tutor']);
         $this->assertSame(2, $network['nodes'][0]['people']);
         $this->assertSame([0, 0, 1, -1], array_column(array_slice($network['nodes'], 1), 'group'));
+        // Students carry their user id; the Tutor stands for several people and has none.
+        $this->assertSame([1, 2, 4, 3], array_column(array_slice($network['nodes'], 1), 'id'));
+        $this->assertArrayNotHasKey('id', $network['nodes'][0]);
         $this->assertFalse($network['activity']);
         $this->assertArrayNotHasKey('active', $network['nodes'][1]);
         $this->assertSame(4, $network['weeks']['count']);
@@ -134,12 +137,90 @@ final class network_builder_test extends \advanced_testcase {
     }
 
     /**
-     * Edges are undirected, weighted by replies in both directions, and sorted.
+     * Edges are undirected, weighted by replies in both directions, counted each way, and sorted.
      */
     public function test_compute_stats_edges(): void {
         $stats = network_builder::compute_stats($this->fixture(null), 4);
-        $this->assertSame([[0, 1, 1], [0, 4, 1], [1, 2, 3], [2, 3, 1]], $stats['edges']);
+        // Each edge also counts the replies each way: from the lower index to the higher, and back.
+        $this->assertSame([[0, 1, 1, 0, 1], [0, 4, 1, 1, 0], [1, 2, 3, 2, 1], [2, 3, 1, 0, 1]], $stats['edges']);
         $this->assertSame([1, 1, 3, 0, 1], array_column($stats['pernode'], 'received'));
+    }
+
+    /**
+     * Builds a one-week network straight from node pairs, for the bridging tests.
+     *
+     * @param int $students Number of students.
+     * @param int[][] $pairs Pairs of node indexes that replied to each other.
+     * @param bool $tutor Whether node 0 is the Tutor, before the students.
+     * @return array
+     */
+    private static function pairs_network(int $students, array $pairs, bool $tutor = false): array {
+        $nodes = $tutor ? [['tutor' => true, 'name' => 'Tutor', 'group' => -1]] : [];
+        for ($i = 0; $i < $students; $i++) {
+            $nodes[] = ['tutor' => false, 'name' => "S$i", 'group' => -1, 'id' => $i + 1];
+        }
+        return [
+            'nodes' => $nodes,
+            'replies' => array_map(static fn(array $pair): array => [$pair[0], $pair[1], 0, 1], $pairs),
+            'weeks' => ['count' => 1],
+            'thresholds' => ['connections' => 2, 'activedays' => 2, 'window' => 3],
+            'activity' => false,
+        ];
+    }
+
+    /**
+     * Data provider for {@see test_compute_bridging}.
+     *
+     * @return array
+     */
+    public static function bridging_provider(): array {
+        return [
+            'the middle of a path of three links the ends' => [3, [[0, 1], [1, 2]], false, [0.0, 100.0, 0.0]],
+            'a path of four: two thirds of the other pairs each' => [4, [[0, 1], [1, 2], [2, 3]], false,
+                [0.0, 66.7, 66.7, 0.0]],
+            'the centre of a star links every pair' => [5, [[0, 1], [0, 2], [0, 3], [0, 4]], false,
+                [100.0, 0.0, 0.0, 0.0, 0.0]],
+            'a cycle of four splits each pair between two paths' => [4, [[0, 1], [1, 2], [2, 3], [3, 0]], false,
+                [16.7, 16.7, 16.7, 16.7]],
+            'a complete network has no bridges' => [3, [[0, 1], [0, 2], [1, 2]], false, [0.0, 0.0, 0.0]],
+            'two groups joined by one student' => [7, [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [4, 6], [5, 6]],
+                false, [0.0, 0.0, 53.3, 60.0, 53.3, 0.0, 0.0]],
+            'a student on their own scores zero, and still counts' => [4, [[0, 1], [1, 2]], false, [0.0, 33.3, 0.0, 0.0]],
+            'the Tutor is left out, and scores nothing' => [3, [[0, 1], [0, 2], [0, 3], [1, 2], [2, 3]], true,
+                [null, 0.0, 100.0, 0.0]],
+            'only the Tutor links these students' => [3, [[0, 1], [0, 2], [0, 3]], true, [null, 0.0, 0.0, 0.0]],
+            'two students cannot link anyone' => [2, [[0, 1]], false, [0.0, 0.0]],
+            'nobody' => [0, [], true, [null]],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('bridging_provider')]
+    /**
+     * Bridging is the share of shortest paths between other students that pass through a student, in percent.
+     *
+     * @dataProvider bridging_provider
+     * @param int $students Number of students.
+     * @param int[][] $pairs Pairs of node indexes that replied to each other.
+     * @param bool $tutor Whether node 0 is the Tutor.
+     * @param array $expected Expected score per node, null for the Tutor.
+     */
+    public function test_compute_bridging(int $students, array $pairs, bool $tutor, array $expected): void {
+        $network = self::pairs_network($students, $pairs, $tutor);
+        $stats = network_builder::compute_stats($network, 1);
+        $this->assertSame($expected, network_builder::compute_bridging($network, $stats));
+    }
+
+    /**
+     * Bridging uses the week's connections only, and the fixture's students are linked through the Tutor.
+     */
+    public function test_compute_bridging_by_week(): void {
+        $network = $this->fixture(null);
+        // Nodes: 0 Tutor, 1 Ada, 2 Bea, 3 Dee, 4 Cy. By week 4: Ada-Bea and Bea-Dee, so Bea links Ada and Dee.
+        $bridging = network_builder::compute_bridging($network, network_builder::compute_stats($network, 4));
+        $this->assertSame([null, 0.0, 33.3, 0.0, 0.0], $bridging);
+        // At week 1 only Ada and Bea are connected.
+        $bridging = network_builder::compute_bridging($network, network_builder::compute_stats($network, 1));
+        $this->assertSame([null, 0.0, 0.0, 0.0, 0.0], $bridging);
     }
 
     /**

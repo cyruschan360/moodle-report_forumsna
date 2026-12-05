@@ -96,11 +96,13 @@ final class network_report_test extends \advanced_testcase {
         $this->assertTrue($data['hasrows']);
         $this->assertSame([
             ['index' => 1, 'name' => 'Ada', 'groupname' => 'Tutorial A', 'sent' => 1, 'received' => 1, 'degree' => 2,
-                'recent' => 0, 'total' => 0, 'flagged' => true],
+                'bridging' => '0.0%', 'recent' => 0, 'total' => 0, 'flagged' => true],
             ['index' => 2, 'name' => 'Bea', 'groupname' => get_string('nogroup', 'report_forumsna'), 'sent' => 1,
-                'received' => 0, 'degree' => 1, 'recent' => 0, 'total' => 0, 'flagged' => true],
+                'received' => 0, 'degree' => 1, 'bridging' => '0.0%', 'recent' => 0, 'total' => 0, 'flagged' => true],
         ], $data['rows']);
-        $this->assertSame(['connections' => 2, 'density' => '67', 'flagged' => 2], $data['kpis']);
+        $this->assertSame(['connections' => 2, 'density' => '67%', 'flagged' => 2], $data['kpis']);
+        $this->assertTrue($data['hasbridging']);
+        $this->assertSame('', $data['download']);
         $this->assertFalse($data['hasactivity']);
         $this->assertSame(3, $data['window']);
         $this->assertTrue($data['graphenabled']);
@@ -154,13 +156,13 @@ final class network_report_test extends \advanced_testcase {
      */
     public static function density_provider(): array {
         return [
-            'no connections' => [5, 0, '0.0'],
-            'below 10% keeps one decimal' => [11, 5, '9.1'],
-            'exactly 10% has no decimals' => [5, 1, '10'],
-            'above 10% is rounded to a whole number' => [3, 2, '67'],
-            'a half is rounded up' => [33, 33, '6.3'],
-            'complete network' => [2, 1, '100'],
-            'a single person' => [1, 0, '0.0'],
+            'no connections' => [5, 0, '0.0%'],
+            'below 10% keeps one decimal' => [11, 5, '9.1%'],
+            'exactly 10% has no decimals' => [5, 1, '10%'],
+            'above 10% is rounded to a whole number' => [3, 2, '67%'],
+            'a half is rounded up' => [33, 33, '6.3%'],
+            'complete network' => [2, 1, '100%'],
+            'a single person' => [1, 0, '0.0%'],
         ];
     }
 
@@ -256,6 +258,60 @@ final class network_report_test extends \advanced_testcase {
         $this->assertSame('<b>Group</b> & co', $decoded['groups'][0]['name']);
         $this->assertSame($network['replies'], $decoded['replies']);
         $this->assertSame(network_builder::compute_stats($network, 4), network_builder::compute_stats($decoded, 4));
+    }
+
+    /**
+     * Bridging scores come with the diagram: the table of a network too large to draw leaves them out.
+     */
+    public function test_bridging(): void {
+        $this->resetAfterTest();
+        // Ada links Bea and Cy, who do not reply to each other.
+        $network = $this->network(
+            [[1, 'Ada', -1], [2, 'Bea', -1], [3, 'Cy', -1]],
+            [],
+            [[1, 2, self::START], [3, 1, self::START]]
+        );
+        $data = $this->export($network);
+        $this->assertTrue($data['hasbridging']);
+        $this->assertSame(['100%', '0.0%', '0.0%'], array_column($data['rows'], 'bridging'));
+
+        $data = $this->export($network, false);
+        $this->assertFalse($data['hasbridging']);
+        $this->assertSame(['', '', ''], array_column($data['rows'], 'bridging'));
+    }
+
+    /**
+     * The download form is passed through, and the slider label and credit are whole translatable sentences.
+     */
+    public function test_render_strings_and_download(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $PAGE->set_url('/report/forumsna/index.php', ['id' => SITEID]);
+        $PAGE->set_context(\core\context\system::instance());
+        $network = $this->network([[1, 'Ada', -1], [2, 'Bea', -1], [3, 'Cy', -1]], [], [[1, 2, self::START]]);
+        $renderer = $PAGE->get_renderer('core');
+
+        $download = '<form class="rfn-test-download"></form>';
+        $html = $renderer->render(new network_report($network, 'Subtitle', true, true, $download));
+        $this->assertMatchesRegularExpression('/<div class="rfn-download[^"]*" id="rfn\w+-download"[^>]*>\s*' .
+            preg_quote($download, '/') . '/', $html);
+        $label = '<strong data-region="week-label">' . get_string('weekn', 'report_forumsna', 4) . '</strong>';
+        $this->assertStringContainsString(get_string('showactivityupto', 'report_forumsna', $label), $html);
+        $this->assertStringContainsString('>Gigantic Work</a>', $html);
+        $this->assertStringContainsString(get_string('showdirection', 'report_forumsna'), $html);
+        $this->assertStringContainsString('data-action="direction"', $html);
+        $this->assertStringContainsString(get_string('bridging', 'report_forumsna'), $html);
+        $this->assertStringContainsString('data-col="bridging"', $html);
+        $search = '/<label class="rfn-visually-hidden" for="(rfn\w+-search)">' .
+            preg_quote(get_string('findstudent', 'report_forumsna'), '/') . '<\/label>\s*<input type="search"[^>]* id="\1"/';
+        $this->assertMatchesRegularExpression($search, $html);
+
+        // Without the diagram there is no direction switch and no bridging column, but the table can still be searched.
+        $html = $renderer->render(new network_report($network, 'Subtitle', false, false));
+        $this->assertStringNotContainsString('rfn-test-download', $html);
+        $this->assertStringNotContainsString('data-action="direction"', $html);
+        $this->assertStringNotContainsString('data-col="bridging"', $html);
+        $this->assertMatchesRegularExpression($search, $html);
     }
 
     /**

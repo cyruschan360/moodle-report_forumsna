@@ -47,6 +47,29 @@ function report_forumsna_extend_navigation_course($navigation, $course, $context
 }
 
 /**
+ * Adds the category overview to a course category's navigation, in its More menu.
+ *
+ * Parameters are left untyped because navigation_node moved namespace in Moodle 5.1.
+ *
+ * @param navigation_node $navigation The category settings navigation node.
+ * @param context_coursecat $context The category context.
+ */
+function report_forumsna_extend_navigation_category_settings($navigation, $context) {
+    if (!has_capability('report/forumsna:viewcategory', $context)) {
+        return;
+    }
+    $url = new \core\url('/report/forumsna/category.php', ['id' => $context->instanceid]);
+    $navigation->add(
+        get_string('pluginname', 'report_forumsna'),
+        $url,
+        navigation_node::TYPE_SETTING,
+        null,
+        'report_forumsna',
+        new \core\output\pix_icon('i/report', '')
+    );
+}
+
+/**
  * Returns the page types this report adds, for block placement.
  *
  * @param string $pagetype Current page type.
@@ -60,6 +83,7 @@ function report_forumsna_page_type_list($pagetype, $parentcontext, $currentconte
         'report-*' => get_string('page-report-x', 'pagetype'),
         'report-forumsna-*' => get_string('page-report-forumsna-x', 'report_forumsna'),
         'report-forumsna-index' => get_string('page-report-forumsna-index', 'report_forumsna'),
+        'report-forumsna-category' => get_string('page-report-forumsna-category', 'report_forumsna'),
     ];
 }
 

@@ -24,24 +24,28 @@
     * uniqid - Unique id of the report instance.
     * graphenabled - Whether the diagram is drawn (the table starts open when it is not).
     * hasactivity - Whether active-day data is available.
+    * hasbridging - Whether the bridging scores are shown.
     * window - Activity window in weeks.
     * week - {current, tablecaption}.
-    * rows - [{index, name, groupname, sent, received, degree, recent, total, flagged}].
+    * rows - [{index, name, groupname, sent, received, degree, bridging, recent, total, flagged}].
+    * download - The download form (HTML), or empty.
 
     Example context (json):
     {
         "uniqid": "rfn123",
         "graphenabled": true,
         "hasactivity": true,
+        "hasbridging": true,
         "window": 3,
         "week": {"current": 4, "tablecaption": "Students and their forum interactions up to week 4"},
         "hasrows": true,
         "rows": [
             {"index": 1, "name": "Ada Lovelace", "groupname": "Tutorial A", "sent": 4, "received": 3, "degree": 3,
-                "recent": 6, "total": 14, "flagged": false},
+                "bridging": "50%", "recent": 6, "total": 14, "flagged": false},
             {"index": 2, "name": "Alan Turing", "groupname": "No group", "sent": 0, "received": 1, "degree": 1,
-                "recent": 1, "total": 3, "flagged": true}
-        ]
+                "bridging": "0.0%", "recent": 1, "total": 3, "flagged": true}
+        ],
+        "download": "<form method=\"get\" action=\"#\"><button type=\"submit\" class=\"btn btn-secondary\">Download</button></form>"
     }
 }}
 {{#hasrows}}
@@ -57,6 +61,9 @@
                     <th scope="col" class="rfn-num">{{#str}}repliesposted, report_forumsna{{/str}}</th>
                     <th scope="col" class="rfn-num">{{#str}}repliesreceived, report_forumsna{{/str}}</th>
                     <th scope="col" class="rfn-num">{{#str}}peersconnected, report_forumsna{{/str}}</th>
+                    {{#hasbridging}}
+                    <th scope="col" class="rfn-num" title="{{#str}}bridging_help, report_forumsna{{/str}}">{{#str}}bridging, report_forumsna{{/str}}</th>
+                    {{/hasbridging}}
                     {{#hasactivity}}
                     <th scope="col" class="rfn-num">{{#str}}activedaysrecent, report_forumsna, {{window}}{{/str}}</th>
                     <th scope="col" class="rfn-num">{{#str}}activedaystotal, report_forumsna{{/str}}</th>
@@ -78,6 +85,9 @@
                     <td class="rfn-num" data-col="sent">{{sent}}</td>
                     <td class="rfn-num" data-col="received">{{received}}</td>
                     <td class="rfn-num" data-col="degree">{{degree}}</td>
+                    {{#hasbridging}}
+                    <td class="rfn-num" data-col="bridging">{{bridging}}</td>
+                    {{/hasbridging}}
                     {{#hasactivity}}
                     <td class="rfn-num" data-col="recent">{{recent}}</td>
                     <td class="rfn-num" data-col="total">{{total}}</td>
@@ -89,4 +99,9 @@
         </table>
     </div>
 </details>
+{{#download}}
+<div class="rfn-download mb-3" id="{{uniqid}}-download" data-region="download">
+    {{{download}}}
+</div>
+{{/download}}
 {{/hasrows}}

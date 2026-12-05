@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Forum SNA report: week slider, play, colour toggle, KPIs,
+ * Forum SNA report: week slider, play, colour toggle, search, KPIs,
  * detail card, accessible table and keyboard navigation.
  *
  * @module     report_forumsna/network
@@ -27,7 +27,7 @@ import Templates from 'core/templates';
 import Notification from 'core/notification';
 import NetworkGraph from 'report_forumsna/graph';
 import {computeLayout} from 'report_forumsna/layout';
-import {allEdges, computeStats, formatDensity} from 'report_forumsna/stats';
+import {allEdges, computeBridging, computeStats, formatPercent} from 'report_forumsna/stats';
 
 /** @type {number} Milliseconds per week when playing. */
 const PLAY_INTERVAL = 700;
@@ -53,12 +53,16 @@ const STRING_KEYS = [
     {key: 'repliesposted'},
     {key: 'repliesreceived'},
     {key: 'peersconnected'},
+    {key: 'bridging'},
+    {key: 'percentvalue', param: '[[value]]'},
     {key: 'activedaysto', param: '[[week]]'},
     {key: 'sparkbar', param: {week: '[[week]]', days: '[[days]]'}},
     {key: 'sparkcaption'},
     {key: 'sparkrange', param: {from: '[[from]]', to: '[[to]]'}},
     {key: 'play'},
     {key: 'pause'},
+    {key: 'searchmatches', param: '[[count]]'},
+    {key: 'searchnomatches', param: '[[query]]'},
 ];
 
 /**
@@ -70,6 +74,15 @@ const STRING_KEYS = [
  */
 const fill = (text, values = {}) => text.replace(/\[\[(\w+)\]\]/g, (match, name) =>
     (Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match));
+
+/**
+ * Prepares a name or a search for matching: lower case, without accents, single spaces.
+ *
+ * @param {string} text A name or what was typed.
+ * @returns {string}
+ */
+const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
  * Loads the strings the report needs.
@@ -106,7 +119,10 @@ class Report {
         this.week = network.weeks.current;
         this.selected = null;
         this.focused = null;
+        this.matches = null;
+        this.searchTimer = null;
         this.stats = computeStats(network, this.week);
+        this.bridging = null;
         this.renderToken = 0;
         this.playTimer = null;
         this.liveTimer = null;
@@ -127,6 +143,9 @@ class Report {
             slider: find('[data-action="week"]'),
             play: find('[data-action="play"]'),
             colour: find('[data-action="colour"]'),
+            direction: find('[data-action="direction"]'),
+            search: find('[data-action="search"]'),
+            names: find('[data-region="names"]'),
         };
         this.table = document.getElementById(`${root.id}-table`);
         this.tableRows = new Map();
@@ -135,6 +154,8 @@ class Report {
                 this.tableRows.set(Number(row.dataset.node), row);
             });
         }
+        const download = document.getElementById(`${root.id}-download`);
+        this.downloadWeek = download ? download.querySelector('input[name="week"]') : null;
         this.hint = this.regions.detail ? [...this.regions.detail.childNodes].map((node) => node.cloneNode(true)) : [];
         this.order = this.keyboardOrder();
         this.graph = this.regions.graph ? this.createGraph() : null;
@@ -165,6 +186,7 @@ class Report {
      * Starts the report: draws the network for the starting week and enables the controls.
      */
     start() {
+        this.bridging = this.computeBridging();
         if (this.graph) {
             this.graph.update(this.stats);
             this.graph.settle();
@@ -178,7 +200,10 @@ class Report {
      * Wires up the controls.
      */
     bindControls() {
-        const {slider, play, colour, graph} = this.regions;
+        const {slider, play, colour, direction, search, graph} = this.regions;
+        if (search) {
+            this.bindSearch(search);
+        }
         if (slider) {
             slider.disabled = false;
             slider.addEventListener('input', () => {
@@ -193,6 +218,10 @@ class Report {
         if (colour) {
             colour.disabled = false;
             colour.addEventListener('change', () => this.setColourByGroup(colour.checked));
+        }
+        if (direction) {
+            direction.disabled = false;
+            direction.addEventListener('change', () => this.setShowDirection(direction.checked));
         }
         this.root.querySelectorAll('[data-action="zoomin"], [data-action="zoomout"], [data-action="fit"]').forEach((button) => {
             button.disabled = !this.graph;
@@ -218,6 +247,75 @@ class Report {
     }
 
     /**
+     * Wires up the search field, and suggests the names of everyone in the network.
+     *
+     * @param {HTMLInputElement} search The search field.
+     */
+    bindSearch(search) {
+        if (this.regions.names) {
+            const names = [...new Set(this.network.nodes.map((node) => node.name))];
+            this.regions.names.replaceChildren(...names.map((name) => {
+                const option = document.createElement('option');
+                option.value = name;
+                return option;
+            }));
+        }
+        search.disabled = false;
+        search.addEventListener('input', () => this.search(search.value));
+        search.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                this.selectFirstMatch();
+            } else if (event.key === 'Escape' && search.value !== '') {
+                event.preventDefault();
+                search.value = '';
+                this.search('');
+            }
+        });
+    }
+
+    /**
+     * Finds the people whose name contains what was typed: highlights them in the diagram and
+     * shows only their rows in the table. An empty search shows everyone again.
+     *
+     * @param {string} query What was typed.
+     */
+    search(query) {
+        const term = searchable(query);
+        this.matches = term === '' ? null : new Set(this.network.nodes
+            .map((node, idx) => (searchable(node.name).includes(term) ? idx : -1))
+            .filter((idx) => idx >= 0));
+        if (this.graph) {
+            this.graph.setMatches(this.matches);
+        }
+        this.tableRows.forEach((row, idx) => {
+            row.hidden = this.matches !== null && !this.matches.has(idx);
+        });
+        window.clearTimeout(this.searchTimer);
+        if (this.matches === null) {
+            return;
+        }
+        // Announce the result once typing pauses.
+        const count = this.matches.size;
+        this.searchTimer = window.setTimeout(() => this.announce(count ?
+            fill(this.strings.searchmatches, {count}) :
+            fill(this.strings.searchnomatches, {query: query.trim()})), 500);
+    }
+
+    /**
+     * Selects the first person found, in keyboard order, to show their details.
+     */
+    selectFirstMatch() {
+        if (!this.graph || !this.matches) {
+            return;
+        }
+        const idx = this.order.find((i) => this.matches.has(i));
+        if (idx !== undefined) {
+            this.select(idx);
+        }
+    }
+
+    /**
      * Changes the week shown.
      *
      * @param {number} week Week, 1-based.
@@ -235,8 +333,12 @@ class Report {
         this.frame = window.requestAnimationFrame(() => {
             this.frame = null;
             this.stats = computeStats(this.network, this.week);
+            this.bridging = this.computeBridging();
             if (this.graph) {
                 this.graph.update(this.stats);
+            }
+            if (this.downloadWeek) {
+                this.downloadWeek.value = String(this.displayWeek(this.week));
             }
             this.updateText();
             this.updateTable();
@@ -246,13 +348,33 @@ class Report {
     }
 
     /**
+     * Computes the bridging scores for the week. Like the server, only when the diagram is drawn:
+     * the table has no bridging column otherwise.
+     *
+     * @returns {Array<number|null>|null}
+     */
+    computeBridging() {
+        return this.graph ? computeBridging(this.network, this.stats) : null;
+    }
+
+    /**
+     * Formats a percentage in the user's language.
+     *
+     * @param {number} value The value in percent.
+     * @returns {string}
+     */
+    percent(value) {
+        return fill(this.strings.percentvalue, {value: formatPercent(value, this.strings.decsep)});
+    }
+
+    /**
      * Updates the KPIs, week label and accessible labels.
      */
     updateText() {
         const {stats, strings, regions} = this;
         const week = this.displayWeek(this.week);
         regions.connections.textContent = String(stats.connections);
-        regions.density.textContent = `${formatDensity(stats.density, strings.decsep)}%`;
+        regions.density.textContent = this.percent(stats.density);
         regions.flagged.textContent = String(stats.flagged);
         if (regions.weekLabel) {
             regions.weekLabel.textContent = fill(strings.weekn, {week});
@@ -288,6 +410,8 @@ class Report {
                 const column = cell.dataset.col;
                 if (column === 'status') {
                     cell.querySelector('.rfn-badge').hidden = !s.flagged;
+                } else if (column === 'bridging') {
+                    cell.textContent = this.bridging ? this.percent(this.bridging[idx]) : '';
                 } else if (column in s) {
                     cell.textContent = String(s[column]);
                 }
@@ -352,6 +476,9 @@ class Report {
             {label: strings.repliesreceived, value: s.received},
             {label: strings.peersconnected, value: s.degree},
         ];
+        if (this.bridging && !node.tutor) {
+            rows.push({label: strings.bridging, value: this.percent(this.bridging[idx])});
+        }
         const active = node.active || [];
         const hasactivity = !!network.activity && !node.tutor;
         if (hasactivity) {
@@ -390,6 +517,17 @@ class Report {
         }
         if (this.regions.legend) {
             this.regions.legend.classList.toggle('rfn-legend-plain', !enabled);
+        }
+    }
+
+    /**
+     * Turns the reply arrows on or off.
+     *
+     * @param {boolean} enabled Whether to show who replies to whom.
+     */
+    setShowDirection(enabled) {
+        if (this.graph) {
+            this.graph.setShowDirection(enabled);
         }
     }
 

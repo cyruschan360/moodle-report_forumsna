@@ -21,6 +21,8 @@ use core\output\renderable;
 use core\output\renderer_base;
 use report_forumsna\local\links;
 use report_forumsna\local\network_builder;
+use report_forumsna\local\percent;
+use report_forumsna\local\student_table;
 
 /**
  * The Forum SNA report widget.
@@ -46,19 +48,30 @@ final class network_report implements named_templatable, renderable {
     /** @var bool Whether to show the credit link. */
     private bool $showcredit;
 
+    /** @var string The download form (HTML), or empty for none. */
+    private string $downloadhtml;
+
     /**
      * Constructor.
      *
      * @param array $network The network from {@see network_builder::build()}.
      * @param string $subtitle Subtitle (plain text).
-     * @param bool $graphenabled Whether to draw the diagram.
+     * @param bool $graphenabled Whether to draw the diagram. The bridging scores are only computed when it is drawn.
      * @param bool $showcredit Whether to show the credit link.
+     * @param string $downloadhtml The download form (HTML) to show below the table, or empty for none.
      */
-    public function __construct(array $network, string $subtitle, bool $graphenabled, bool $showcredit) {
+    public function __construct(
+        array $network,
+        string $subtitle,
+        bool $graphenabled,
+        bool $showcredit,
+        string $downloadhtml = ''
+    ) {
         $this->network = $network;
         $this->subtitle = $subtitle;
         $this->graphenabled = $graphenabled;
         $this->showcredit = $showcredit;
+        $this->downloadhtml = $downloadhtml;
     }
 
     /**
@@ -81,33 +94,20 @@ final class network_report implements named_templatable, renderable {
         $network = $this->network;
         $week = (int) $network['weeks']['current'];
         $stats = network_builder::compute_stats($network, $week);
+        $bridging = $this->graphenabled ? network_builder::compute_bridging($network, $stats) : null;
         $hasactivity = !empty($network['activity']);
         $window = (int) $network['thresholds']['window'];
 
-        $groupnames = array_column($network['groups'], 'name');
-        $rows = [];
         $hasother = false;
-        foreach ($network['nodes'] as $i => $node) {
+        foreach ($network['nodes'] as $node) {
             $groupindex = (int) $node['group'];
-            $slot = $groupindex >= 0 ? (int) $network['groups'][$groupindex]['slot'] : -1;
-            if (empty($node['tutor']) && $slot < 0) {
+            if (empty($node['tutor']) && ($groupindex < 0 || (int) $network['groups'][$groupindex]['slot'] < 0)) {
                 $hasother = true;
             }
-            if (!empty($node['tutor'])) {
-                continue;
-            }
-            $s = $stats['pernode'][$i];
-            $rows[] = [
-                'index' => $i,
-                'name' => $node['name'],
-                'groupname' => $groupindex >= 0 ? $groupnames[$groupindex] : get_string('nogroup', 'report_forumsna'),
-                'sent' => $s['sent'],
-                'received' => $s['received'],
-                'degree' => $s['degree'],
-                'recent' => $s['recent'],
-                'total' => $s['total'],
-                'flagged' => $s['flagged'],
-            ];
+        }
+        $rows = student_table::rows($network, $stats, $bridging);
+        foreach ($rows as $key => $row) {
+            $rows[$key]['bridging'] = $row['bridging'] === null ? '' : percent::format($row['bridging']);
         }
 
         $groups = [];
@@ -131,10 +131,11 @@ final class network_report implements named_templatable, renderable {
             'networkjson' => json_encode($network, $flags),
             'graphenabled' => $this->graphenabled,
             'hasactivity' => $hasactivity,
+            'hasbridging' => $bridging !== null,
             'window' => $window,
             'kpis' => [
                 'connections' => $stats['connections'],
-                'density' => format_float($stats['density'], $stats['density'] < 10 ? 1 : 0),
+                'density' => percent::format($stats['density']),
                 'flagged' => $stats['flagged'],
             ],
             'week' => [
@@ -156,6 +157,7 @@ final class network_report implements named_templatable, renderable {
             'hasother' => $hasother,
             'rows' => $rows,
             'hasrows' => !empty($rows),
+            'download' => $this->downloadhtml,
             'credit' => $this->showcredit ? [
                 'homeurl' => links::tracked(links::HOME, 'report'),
                 'guideurl' => links::tracked(links::GUIDE, 'report'),

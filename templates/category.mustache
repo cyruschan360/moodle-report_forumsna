@@ -1,0 +1,126 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template report_forumsna/category
+
+    The Forum SNA overview of a course category: one row per course, then the students
+    flagged in two or more of its courses.
+
+    Context variables required for this template:
+    * uniqid - Unique id of the overview.
+    * caption - Caption of the courses table.
+    * courses - [{name, url, hasfigures, week, students, connections, density, flagged, share, note}].
+    * hascourses - Whether there are courses.
+    * students - [{name, count, courses: [{name, url}]}] flagged in two or more courses.
+    * hasstudents - Whether there are such students.
+    * coursesdownload, studentsdownload - Download forms (HTML), or empty.
+
+    Example context (json):
+    {
+        "uniqid": "rfn123",
+        "caption": "Courses in Biology",
+        "hascourses": true,
+        "courses": [
+            {"name": "Cell biology", "url": "https://example.com/report/forumsna/index.php?id=2", "hasfigures": true,
+                "week": "week 6", "students": 24, "connections": 61, "density": "19%", "flagged": 5, "share": "21%",
+                "note": ""},
+            {"name": "Genetics", "url": "https://example.com/report/forumsna/index.php?id=3", "hasfigures": false,
+                "note": "Limited to your groups: open the course report."}
+        ],
+        "hasstudents": true,
+        "students": [
+            {"name": "Alan Turing", "count": 2, "courses": [
+                {"name": "Cell biology", "url": "https://example.com/report/forumsna/index.php?id=2"},
+                {"name": "Genetics", "url": "https://example.com/report/forumsna/index.php?id=3"}
+            ]}
+        ],
+        "coursesdownload": "",
+        "studentsdownload": ""
+    }
+}}
+<div class="report-forumsna-category">
+    <p>{{#str}}categoryintro, report_forumsna{{/str}}</p>
+    {{#hascourses}}
+    <div class="table-responsive">
+        <table class="table table-sm table-striped rfn-table" data-region="category-courses">
+            <caption>{{caption}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}course{{/str}}</th>
+                    <th scope="col">{{#str}}categoryweek, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}categorystudents, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}categoryconnections, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}categorydensity, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}categoryflagged, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}categoryshare, report_forumsna{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#courses}}
+                <tr>
+                    <th scope="row"><a href="{{url}}">{{name}}</a></th>
+                    {{#hasfigures}}
+                    <td class="text-nowrap">{{week}}</td>
+                    <td class="rfn-num">{{students}}</td>
+                    <td class="rfn-num">{{connections}}</td>
+                    <td class="rfn-num">{{density}}</td>
+                    <td class="rfn-num">{{flagged}}</td>
+                    <td class="rfn-num">{{share}}</td>
+                    {{/hasfigures}}
+                    {{^hasfigures}}
+                    <td colspan="6" class="text-muted">{{note}}</td>
+                    {{/hasfigures}}
+                </tr>
+                {{/courses}}
+            </tbody>
+        </table>
+    </div>
+    {{#coursesdownload}}<div class="rfn-download mb-4" data-region="category-download-courses">{{{coursesdownload}}}</div>{{/coursesdownload}}
+
+    <h3 class="h5 mt-4" id="{{uniqid}}-flagged">{{#str}}categoryflaggedacross, report_forumsna{{/str}}</h3>
+    {{#hasstudents}}
+    <div class="table-responsive">
+        <table class="table table-sm table-striped rfn-table" data-region="category-students" aria-labelledby="{{uniqid}}-flagged">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}student, report_forumsna{{/str}}</th>
+                    <th scope="col" class="rfn-num">{{#str}}categorynumcourses, report_forumsna{{/str}}</th>
+                    <th scope="col">{{#str}}categorycoursesflagged, report_forumsna{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#students}}
+                <tr>
+                    <th scope="row">{{name}}</th>
+                    <td class="rfn-num">{{count}}</td>
+                    <td>
+                        <ul class="rfn-courselist">
+                            {{#courses}}<li><a href="{{url}}">{{name}}</a></li>{{/courses}}
+                        </ul>
+                    </td>
+                </tr>
+                {{/students}}
+            </tbody>
+        </table>
+    </div>
+    {{#studentsdownload}}<div class="rfn-download mb-3" data-region="category-download-students">{{{studentsdownload}}}</div>{{/studentsdownload}}
+    {{/hasstudents}}
+    {{^hasstudents}}
+    <p class="text-muted">{{#str}}categoryflaggedacrossnone, report_forumsna{{/str}}</p>
+    {{/hasstudents}}
+    {{/hascourses}}
+</div>

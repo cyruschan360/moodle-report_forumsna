@@ -80,6 +80,14 @@ if ($ADMIN->fulltree) {
         300,
         array_combine($nodechoices, $nodechoices)
     ));
+    $coursechoices = [25, 50, 100, 200];
+    $settings->add(new admin_setting_configselect(
+        'report_forumsna/maxcourses',
+        get_string('maxcourses', 'report_forumsna'),
+        get_string('maxcourses_desc', 'report_forumsna'),
+        50,
+        array_combine($coursechoices, $coursechoices)
+    ));
     $settings->add(new admin_setting_configselect(
         'report_forumsna/cachettl',
         get_string('cachettl', 'report_forumsna'),
@@ -98,6 +106,19 @@ if ($ADMIN->fulltree) {
         'report_forumsna/showcredit',
         get_string('showcredit', 'report_forumsna'),
         get_string('showcredit_desc', 'report_forumsna'),
+        1
+    ));
+
+    // Weekly summaries.
+    $settings->add(new admin_setting_heading(
+        'report_forumsna/summariesheading',
+        get_string('settingssummaries', 'report_forumsna'),
+        ''
+    ));
+    $settings->add(new admin_setting_configcheckbox(
+        'report_forumsna/summaries',
+        get_string('summaries', 'report_forumsna'),
+        get_string('summaries_desc', 'report_forumsna'),
         1
     ));
 }
