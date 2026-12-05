@@ -10,6 +10,13 @@
   - The view event is now called *Forum SNA report viewed*.
 - The GitHub repository is now `cyruschan360/moodle-report_forumsna`, following the plugins directory's naming.
 
+### Features
+
+- Cohort menu: limits the report to the students in one cohort. It lists the site and category cohorts with members in the course, following Moodle's rules: visible cohorts, and hidden ones only for people with `moodle/cohort:view`.
+- Group menu in courses set to *No groups*. Moodle shows no group menu there, so the report offers the course's groups in a menu of its own.
+- The forum, group and cohort menus combine, and changing one keeps the others.
+- The view event records the selected cohort.
+
 ### Documentation
 
 - README: the plugin page at <https://gigantic.work/plugins/forum-sna/>, a roadmap, and an *Institutional Support & Custom Extensions* section. The GitHub Sponsor button links to the same page.
@@ -27,6 +34,7 @@
   - new tests for the flagging rule, the credit links, the view event, the `lib.php` callbacks, default permissions, the cache definition and the report template;
   - more cases for course dates and week boundaries, empty and staff-only networks, flag and density boundaries, hidden and timed forums, forced group modes, enrolment states, groupings, log boundaries, cache expiry and sharing, and long courses;
   - Behat scenarios for courses without forums, sites without graded roles, and networks above the size limit.
+- Tests for the cohort filter (membership, visibility, validation and caching) and Behat scenarios for the cohort menu and the group menu in courses without a group mode.
 
 ## 0.1.0 (2026-12-04)
 

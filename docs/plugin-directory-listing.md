@@ -53,7 +53,8 @@ Site administrators set the three numbers. Active days come from an internal log
 **Data and permissions**
 
 - Students are users with an active enrolment and one of the site's *graded roles*. The Tutor node is everyone else who replied and has a staff role in the course.
-- Viewers only see forum data they can already see. The report respects forum visibility, private replies, separate groups, timed discussions and Q and A forums. It works with the course group selector, and can be limited to one forum.
+- Viewers only see forum data they can already see. The report respects forum visibility, private replies, separate groups, timed discussions and Q and A forums.
+- Menus above the report limit it to one forum, one group or one cohort, in any combination. In courses without a group mode, the report offers the course's groups in a menu of its own. The cohort menu lists the site and category cohorts with members in the course, by Moodle's own visibility rules.
 - The capability `report/forumsna:view` controls access. By default, teachers, non-editing teachers and managers have it. On installation it also copies the permissions of the course participation report.
 
 **Requirements and performance**

@@ -58,10 +58,11 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
   - active days;
   - a weekly activity sparkline;
   - links to their profile and forum posts.
-- **Filters:**
-  - colour by tutorial group;
-  - the standard Moodle group selector;
-  - one forum or all forums.
+- **Filters**, in menus above the report. A menu only appears when it has something to offer, and changing one keeps the others.
+  - **Forum:** one forum, or all forums.
+  - **Group:** Moodle's group menu. In courses set to *No groups*, where Moodle shows no group menu, the report offers the course's groups in a menu of its own.
+  - **Cohort:** the students in one cohort. The menu lists the site and category cohorts with members in the course.
+  - **Colour by tutorial group**, a switch on the diagram.
 
 | Select a student | Replay the early weeks |
 |---|---|
@@ -173,9 +174,10 @@ The report works straight after installation with sensible defaults. Go through 
 ### For each course
 
 1. **Set the course dates** in the course settings. Week 1 starts on the **Course start date**. The slider ends at the **Course end date**, or today if the course has none. Courses longer than 52 weeks show their latest 52 weeks; earlier replies are counted in the first week shown.
-2. **Add tutorial groups (optional)** under *Participants › Groups*. The first three groups, by name, each get their own colour; the rest share *Other or no group*. To choose which groups are coloured, put them in a grouping and choose it as the **Default grouping** in the course settings.
+2. **Add tutorial groups (optional)** under *Participants › Groups*. The first three groups, by name, each get their own colour; the rest share *Other or no group*. To choose which groups are coloured, put them in a grouping and choose it as the **Default grouping** in the course settings. The **Group** menu lists the same groups, whatever the course's group mode.
 3. **Check the group mode.** In *Separate groups* forums, staff without *Access all groups* (by default, non-editing teachers) only see their own groups' discussions. If the course itself uses separate groups, they must belong to a group to open the report.
-4. **Use forums with replies.** The report counts replies in every forum the viewer can see. Opening posts of discussions don't count, so a forum where students only start discussions adds no connections.
+4. **Cohorts (optional).** Cohorts of the site or the course's categories that have members in the course appear in the **Cohort** menu. Teachers see visible cohorts. Hidden cohorts are only listed for people with `moodle/cohort:view` in the cohort's category or on the site, such as managers. Manage cohorts at *Site administration › Users › Accounts › Cohorts*.
+5. **Use forums with replies.** The report counts replies in every forum the viewer can see. Opening posts of discussions don't count, so a forum where students only start discussions adds no connections.
 
 ### Scripted set-up
 
@@ -199,9 +201,10 @@ $CFG->forced_plugin_settings = [
 ## Using the report
 
 1. Open a course and go to **More › Reports › Forum SNA**.
-2. Drag the week slider, or press play, to see how the network grew over the course.
-3. Click a node, or a name in the table, to see that student's figures.
-4. Open **Show as table** to see the same information as an accessible table.
+2. To focus on part of the course, choose from the **Forum**, **Group** and **Cohort** menus above the report.
+3. Drag the week slider, or press play, to see how the network grew over the course.
+4. Click a node, or a name in the table, to see that student's figures.
+5. Open **Show as table** to see the same information as an accessible table.
 
 ### Keyboard use
 
@@ -249,6 +252,7 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
   - forums they can open;
   - private replies only where they may read them;
   - only their own groups in separate-groups forums;
+  - only the cohorts Moodle would list for them in the course: visible ones, and hidden ones only with `moodle/cohort:view`;
   - timed discussions and Q and A forums follow the forum's own rules.
 - **No personal data is stored.** The plugin has no database tables; the privacy API reports this.
 - **Cached results are per audience.** Each viewer's network is stored under a key built from everything that decides what they can see, so two people with different access never share a cached result.
@@ -315,6 +319,7 @@ The plugin has no database tables, so this removes its settings, capability and 
 | "This network has N people, more than the M the diagram is set to draw." | The course is bigger than *Largest network to draw*. | Raise that setting, or narrow the report with the group or forum selector. |
 | New replies don't appear yet | Results are reused for the time in *Reuse results for*. | Wait, lower the setting, or purge caches at *Site administration › Development › Purge caches*. |
 | Active days are lower than expected | Logs were deleted by *Keep logs for*, the log store was enabled recently, or the activity was done through *Log in as*. | Check the log settings in step 3 of [Setting up](#for-the-site). |
+| No *Cohort* menu, or a cohort is missing from it | The cohort has no members with an active enrolment in the course, or it's hidden and you don't have `moodle/cohort:view`. Cohorts of other categories are never listed. | Add the students to the cohort, or make the cohort visible, at *Site administration › Users › Accounts › Cohorts*. |
 | The weeks don't match the teaching calendar | The course start or end date is wrong. | Correct them in the course settings. |
 | A member of staff appears as a student | They also hold a student role in the course. | Remove their student role, if it isn't needed. |
 | Someone who replied isn't in the diagram | They aren't a current student or staff: for example, a suspended or unenrolled student. | Nothing: this is expected. |
@@ -329,7 +334,7 @@ In the first weeks most students haven't replied to anyone yet. Move the slider 
 Only replies to *another person's* post count. Opening posts of discussions and replies to yourself are left out. Deleted posts are left out too.
 
 **Why only three group colours?**
-More colours become hard to tell apart, especially for colour-blind users. The first three groups, by name, get their own colour; the rest share "Other or no group". You can also use the group selector to focus on one group.
+More colours become hard to tell apart, especially for colour-blind users. The first three groups, by name, get their own colour; the rest share "Other or no group". You can also use the **Group** menu to focus on one group.
 
 **Does it work with Moodle's dark mode?**
 Yes. The report follows the theme's colours, and switches to its own dark-mode palette on themes that support it.
@@ -413,15 +418,15 @@ Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle
 |---|---|
 | `tests/local/network_builder_test.php` | Building the network and its statistics: node order, reply aggregation, flags at their exact thresholds, density rounding, empty and staff-only networks, ids given as strings, JSON round trips. |
 | `tests/local/week_range_test.php` | The week window: missing or inconsistent course dates, week boundaries, and the 52-week cap. |
-| `tests/local/course_data_test.php` | Database queries and permissions: hidden forums, separate and forced group modes, private replies, timed discussions, Q and A forums, enrolment states, graded roles, groupings, and log time boundaries. |
-| `tests/local/report_test.php` | The report and its cache: filters, expiry to the second, sharing between viewers with the same access, cached notices, empty groups, courses without forums, and courses longer than 52 weeks. |
+| `tests/local/course_data_test.php` | Database queries and permissions: hidden forums, separate and forced group modes, private replies, timed discussions, Q and A forums, enrolment states, graded roles, groupings, cohort membership and visibility, and log time boundaries. |
+| `tests/local/report_test.php` | The report and its cache: the forum, group and cohort filters, expiry to the second, sharing between viewers with the same access, cached notices, empty groups, courses without forums, and courses longer than 52 weeks. |
 | `tests/local/thresholds_test.php` | Reading the flagging rule from the settings, with defaults and clamping. |
 | `tests/local/links_test.php` | Credit links and their campaign parameters. |
 | `tests/output/network_report_test.php` | Template data and rendering: names with markup or invalid UTF-8, density format, week labels, legend, and table-only mode. |
 | `tests/event/report_viewed_test.php` | The view event, its URL and its validation. |
 | `tests/lib_test.php` | The navigation link, default permissions, block page types, supported log stores and the cache definition. |
 | `tests/privacy/provider_test.php` | The privacy API. |
-| `tests/behat/report_forumsna.feature` | The whole page: figures, navigation, permissions, groups, the forum selector, notices, table-only mode, the credit link and the week slider. |
+| `tests/behat/report_forumsna.feature` | The whole page: figures, navigation, permissions, groups, the forum, group and cohort menus, notices, table-only mode, the credit link and the week slider. |
 
 ### JavaScript
 

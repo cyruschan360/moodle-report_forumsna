@@ -187,6 +187,59 @@ final class course_data {
     }
 
     /**
+     * Returns the cohorts the viewer can filter by: those with members enrolled in the course.
+     *
+     * Follows Moodle's own rule for listing cohorts in a course: cohorts of the site or of the
+     * course's categories, visible ones only unless the viewer has moodle/cohort:view there.
+     *
+     * @return string[] cohort id => name (plain text), sorted by name.
+     */
+    public function get_cohorts(): array {
+        global $DB;
+        $any = [];
+        $visible = [];
+        foreach ($this->context->get_parent_context_ids() as $contextid) {
+            if (has_capability('moodle/cohort:view', \core\context::instance_by_id($contextid), $this->viewerid)) {
+                $any[] = $contextid;
+            } else {
+                $visible[] = $contextid;
+            }
+        }
+        $conditions = [];
+        $params = [];
+        if ($any) {
+            [$insql, $inparams] = $DB->get_in_or_equal($any, SQL_PARAMS_NAMED, 'cany');
+            $conditions[] = "c.contextid $insql";
+            $params += $inparams;
+        }
+        if ($visible) {
+            [$insql, $inparams] = $DB->get_in_or_equal($visible, SQL_PARAMS_NAMED, 'cvis');
+            $conditions[] = "(c.visible = 1 AND c.contextid $insql)";
+            $params += $inparams;
+        }
+        if (!$conditions) {
+            return [];
+        }
+        [$esql, $eparams] = get_enrolled_sql($this->context, '', 0, true);
+        $sql = "SELECT c.id, c.name, c.contextid
+                  FROM {cohort} c
+                 WHERE (" . implode(' OR ', $conditions) . ")
+                   AND EXISTS (
+                       SELECT 1
+                         FROM {cohort_members} cm
+                         JOIN ($esql) je ON je.id = cm.userid
+                        WHERE cm.cohortid = c.id
+                   )";
+        $cohorts = $DB->get_records_sql($sql, array_merge($params, $eparams));
+        $result = [];
+        foreach ($cohorts as $cohort) {
+            $result[(int) $cohort->id] = self::plain_text($cohort->name, \core\context::instance_by_id($cohort->contextid));
+        }
+        \core_collator::asort($result, \core_collator::SORT_NATURAL);
+        return $result;
+    }
+
+    /**
      * Returns the ids of the roles that count as students (the site's graded roles).
      *
      * @return int[]
@@ -206,12 +259,24 @@ final class course_data {
      *
      * @param int[] $roleids Student role ids.
      * @param int $groupid Only members of this group, or 0 for everyone.
+     * @param int $cohortid Only members of this cohort, or 0 for everyone.
      * @return \stdClass[] Keyed by user id, with name fields.
      */
-    public function get_students(array $roleids, int $groupid = 0): array {
+    public function get_students(array $roleids, int $groupid = 0, int $cohortid = 0): array {
         global $DB;
         if (!$roleids) {
             return [];
+        }
+        $cohortsql = '';
+        $cohortparams = [];
+        if ($cohortid) {
+            $cohortsql = "AND EXISTS (
+                       SELECT 1
+                         FROM {cohort_members} cm
+                        WHERE cm.userid = u.id
+                          AND cm.cohortid = :scohort
+                   )";
+            $cohortparams = ['scohort' => $cohortid];
         }
         [$esql, $eparams] = get_enrolled_sql($this->context, '', $groupid, true);
         [$rolesql, $roleparams] = $DB->get_in_or_equal($roleids, SQL_PARAMS_NAMED, 'srole');
@@ -229,8 +294,9 @@ final class course_data {
                         WHERE ra.userid = u.id
                           AND ra.roleid $rolesql
                           AND ra.contextid $ctxsql
-                   )";
-        $params = array_merge($eparams, $namefields->params, $roleparams, $ctxparams);
+                   )
+                   $cohortsql";
+        $params = array_merge($eparams, $namefields->params, $roleparams, $ctxparams, $cohortparams);
         return $DB->get_records_sql($sql, $params);
     }
 

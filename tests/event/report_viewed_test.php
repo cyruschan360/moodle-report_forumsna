@@ -32,7 +32,7 @@ use core\context\system as context_system;
  */
 final class report_viewed_test extends \advanced_testcase {
     /**
-     * Triggering the event records who viewed which course, group and forum.
+     * Triggering the event records who viewed which course, group, forum and cohort.
      */
     public function test_event(): void {
         $this->resetAfterTest();
@@ -41,14 +41,13 @@ final class report_viewed_test extends \advanced_testcase {
         $context = context_course::instance($course->id);
         $forum = $gen->create_module('forum', ['course' => $course->id]);
         $group = $gen->create_group(['courseid' => $course->id]);
+        $cohort = $gen->create_cohort();
         $teacher = $gen->create_and_enrol($course, 'editingteacher');
         $this->setUser($teacher);
+        $other = ['groupid' => (int) $group->id, 'forumid' => (int) $forum->cmid, 'cohortid' => (int) $cohort->id];
 
         $sink = $this->redirectEvents();
-        report_viewed::create([
-            'context' => $context,
-            'other' => ['groupid' => (int) $group->id, 'forumid' => (int) $forum->cmid],
-        ])->trigger();
+        report_viewed::create(['context' => $context, 'other' => $other])->trigger();
         $events = $sink->get_events();
         $sink->close();
 
@@ -60,12 +59,13 @@ final class report_viewed_test extends \advanced_testcase {
         $this->assertEquals($teacher->id, $event->userid);
         $this->assertSame('r', $event->crud);
         $this->assertSame(\core\event\base::LEVEL_TEACHING, $event->edulevel);
-        $this->assertSame(['groupid' => (int) $group->id, 'forumid' => (int) $forum->cmid], $event->other);
+        $this->assertSame($other, $event->other);
         $this->assertSame(get_string('eventreportviewed', 'report_forumsna'), report_viewed::get_name());
         $this->assertStringContainsString("'{$teacher->id}'", $event->get_description());
         $this->assertStringContainsString("'{$course->id}'", $event->get_description());
+        $urlparams = ['id' => $course->id, 'forum' => $forum->cmid, 'cohort' => $cohort->id];
         $this->assertSame(
-            (new \core\url('/report/forumsna/index.php', ['id' => $course->id, 'forum' => $forum->cmid]))->out(false),
+            (new \core\url('/report/forumsna/index.php', $urlparams))->out(false),
             $event->get_url()->out(false)
         );
         $this->assertEventContextNotUsed($event);
@@ -73,14 +73,14 @@ final class report_viewed_test extends \advanced_testcase {
     }
 
     /**
-     * Group and forum 0 mean "all": they are valid, and leave the forum out of the URL.
+     * Group, forum and cohort 0 mean "all": they are valid, and leave the forum and cohort out of the URL.
      */
     public function test_event_all_groups_and_forums(): void {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();
         $event = report_viewed::create([
             'context' => context_course::instance($course->id),
-            'other' => ['groupid' => 0, 'forumid' => 0],
+            'other' => ['groupid' => 0, 'forumid' => 0, 'cohortid' => 0],
         ]);
         $this->assertSame(
             (new \core\url('/report/forumsna/index.php', ['id' => $course->id]))->out(false),
@@ -96,15 +96,17 @@ final class report_viewed_test extends \advanced_testcase {
     public static function invalid_other_provider(): array {
         return [
             'no other data' => [null, "The 'groupid' value must be set in other."],
-            'missing group' => [['forumid' => 0], "The 'groupid' value must be set in other."],
-            'missing forum' => [['groupid' => 0], "The 'forumid' value must be set in other."],
-            'null group' => [['groupid' => null, 'forumid' => 0], "The 'groupid' value must be set in other."],
+            'missing group' => [['forumid' => 0, 'cohortid' => 0], "The 'groupid' value must be set in other."],
+            'missing forum' => [['groupid' => 0, 'cohortid' => 0], "The 'forumid' value must be set in other."],
+            'missing cohort' => [['groupid' => 0, 'forumid' => 0], "The 'cohortid' value must be set in other."],
+            'null group' => [['groupid' => null, 'forumid' => 0, 'cohortid' => 0], "The 'groupid' value must be set in other."],
+            'null cohort' => [['groupid' => 0, 'forumid' => 0, 'cohortid' => null], "The 'cohortid' value must be set in other."],
         ];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('invalid_other_provider')]
     /**
-     * The event refuses to be created without both the group and the forum.
+     * The event refuses to be created without the group, the forum and the cohort.
      *
      * @dataProvider invalid_other_provider
      * @param array|null $other The event's other data.
@@ -125,7 +127,7 @@ final class report_viewed_test extends \advanced_testcase {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();
         $forum = $this->getDataGenerator()->create_module('forum', ['course' => $course->id]);
-        $other = ['groupid' => 0, 'forumid' => 0];
+        $other = ['groupid' => 0, 'forumid' => 0, 'cohortid' => 0];
 
         foreach ([context_system::instance(), context_module::instance($forum->cmid)] as $context) {
             try {
@@ -138,12 +140,13 @@ final class report_viewed_test extends \advanced_testcase {
     }
 
     /**
-     * The group and forum ids are mapped when logs are backed up and restored.
+     * The group and forum ids are mapped when logs are backed up and restored. Cohorts belong to the site, so they are not.
      */
     public function test_get_other_mapping(): void {
         $this->assertSame([
             'groupid' => ['db' => 'groups', 'restore' => 'group'],
             'forumid' => ['db' => 'course_modules', 'restore' => 'course_module'],
+            'cohortid' => ['db' => 'cohort', 'restore' => \core\event\base::NOT_MAPPED],
         ], report_viewed::get_other_mapping());
     }
 }

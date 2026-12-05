@@ -68,6 +68,9 @@ class report_viewed extends \core\event\base {
         if (!empty($this->other['forumid'])) {
             $params['forum'] = $this->other['forumid'];
         }
+        if (!empty($this->other['cohortid'])) {
+            $params['cohort'] = $this->other['cohortid'];
+        }
         return new \core\url('/report/forumsna/index.php', $params);
     }
 
@@ -87,6 +90,9 @@ class report_viewed extends \core\event\base {
         if (!isset($this->other['forumid'])) {
             throw new \coding_exception('The \'forumid\' value must be set in other.');
         }
+        if (!isset($this->other['cohortid'])) {
+            throw new \coding_exception('The \'cohortid\' value must be set in other.');
+        }
     }
 
     /**
@@ -98,6 +104,8 @@ class report_viewed extends \core\event\base {
         return [
             'groupid' => ['db' => 'groups', 'restore' => 'group'],
             'forumid' => ['db' => 'course_modules', 'restore' => 'course_module'],
+            // Cohorts belong to the site, not the course, so a restored log keeps the id as it was.
+            'cohortid' => ['db' => 'cohort', 'restore' => self::NOT_MAPPED],
         ];
     }
 }

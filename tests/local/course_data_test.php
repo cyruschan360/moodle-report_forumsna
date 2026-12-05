@@ -512,6 +512,89 @@ final class course_data_test extends \advanced_testcase {
     }
 
     /**
+     * A cohort keeps only its members, and combines with a group.
+     */
+    public function test_get_students_cohort(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/cohort/lib.php');
+        $f = $this->create_fixture();
+        $gen = $this->getDataGenerator();
+        $cohort = $gen->create_cohort();
+        foreach ([$f->ada, $f->cy, $f->outsider, $f->teacher] as $user) {
+            cohort_add_member($cohort->id, $user->id);
+        }
+        $empty = $gen->create_cohort();
+        $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
+        $roles = course_data::get_student_role_ids();
+        $ids = fn(array $students): array => array_map('intval', array_keys($students));
+
+        $students = $ids($data->get_students($roles, 0, (int) $cohort->id));
+        $this->assertEqualsCanonicalizing([(int) $f->ada->id, (int) $f->cy->id], $students);
+        $this->assertSame([(int) $f->ada->id], $ids($data->get_students($roles, (int) $f->groupb->id, (int) $cohort->id)));
+        $this->assertSame([], $data->get_students($roles, 0, (int) $empty->id));
+        $this->assertSame([], $data->get_students($roles, 0, 999999));
+    }
+
+    /**
+     * Cohorts are listed as Moodle lists them in a course: visible ones from the site and the course's
+     * categories, hidden ones only with moodle/cohort:view there, and only those with active members here.
+     */
+    public function test_get_cohorts(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/cohort/lib.php');
+        $f = $this->create_fixture();
+        $gen = $this->getDataGenerator();
+        $system = \core\context\system::instance();
+        $category = \core\context\coursecat::instance($f->course->category);
+        $elsewhere = \core\context\coursecat::instance($gen->create_category()->id);
+
+        $cohort = function (string $name, \core\context $context, bool $visible, array $members) use ($gen): int {
+            $id = (int) $gen->create_cohort(['name' => $name, 'contextid' => $context->id, 'visible' => (int) $visible])->id;
+            foreach ($members as $user) {
+                cohort_add_member($id, $user->id);
+            }
+            return $id;
+        };
+        $year10 = $cohort('Year 10', $system, true, [$f->ada]);
+        $year2 = $cohort('<b>Year 2</b>', $system, true, [$f->bea, $f->outsider]);
+        $hiddensite = $cohort('Hidden site', $system, false, [$f->ada]);
+        $faculty = $cohort('Faculty', $category, true, [$f->cy]);
+        $hiddenfaculty = $cohort('Hidden faculty', $category, false, [$f->cy]);
+        $cohort('Other faculty', $elsewhere, true, [$f->ada]);
+        $cohort('Not enrolled', $system, true, [$f->outsider]);
+        $cohort('Suspended only', $system, true, [$f->suspended]);
+        $cohort('Nobody', $system, true, []);
+        $staff = $cohort('Staff', $system, true, [$f->teacher]);
+
+        // A teacher sees visible cohorts only, sorted by name in natural order, as plain text.
+        $teacher = new course_data($f->course, $f->context, (int) $f->teacher->id);
+        $this->assertSame(
+            [$faculty => 'Faculty', $staff => 'Staff', $year2 => 'Year 2', $year10 => 'Year 10'],
+            $teacher->get_cohorts()
+        );
+
+        // A category manager also sees the category's hidden cohorts, but not the site's.
+        $manager = new course_data($f->course, $f->context, (int) $f->manager->id);
+        $this->assertSame([$faculty, $hiddenfaculty, $staff, $year2, $year10], array_keys($manager->get_cohorts()));
+
+        // An administrator sees every cohort above the course.
+        $admin = new course_data($f->course, $f->context, (int) get_admin()->id);
+        $this->assertSame(
+            [$faculty, $hiddenfaculty, $hiddensite, $staff, $year2, $year10],
+            array_keys($admin->get_cohorts())
+        );
+    }
+
+    /**
+     * With no cohort that has members in the course, there is nothing to offer.
+     */
+    public function test_get_cohorts_none(): void {
+        $f = $this->create_fixture();
+        $this->getDataGenerator()->create_cohort(['name' => 'Empty']);
+        $this->assertSame([], (new course_data($f->course, $f->context, (int) $f->teacher->id))->get_cohorts());
+    }
+
+    /**
      * Student roles come from the site's graded roles setting.
      */
     public function test_get_student_role_ids(): void {

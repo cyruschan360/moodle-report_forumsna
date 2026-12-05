@@ -19,7 +19,7 @@ namespace report_forumsna\local;
 use core\context\course as context_course;
 
 /**
- * Puts the report together for one viewer, group and forum selection.
+ * Puts the report together for one viewer and one selection of group, forum and cohort.
  *
  * @package    report_forumsna
  * @copyright  2026 Gigantic Work <https://gigantic.work/>
@@ -47,6 +47,12 @@ final class report {
     /** @var int Selected forum cmid, 0 for all. */
     private int $forumcmid;
 
+    /** @var string[]|null Cohorts the viewer can pick from, loaded when first needed. */
+    private ?array $cohorts = null;
+
+    /** @var int Selected cohort id, 0 for all. */
+    private int $cohortid;
+
     /** @var week_range The week window. */
     private week_range $range;
 
@@ -61,8 +67,16 @@ final class report {
      * @param int $viewerid The viewing user.
      * @param int $groupid Selected group, 0 for all.
      * @param int $forumcmid Requested forum cmid, 0 for all. Ignored unless the viewer can see it.
+     * @param int $cohortid Requested cohort id, 0 for all. Ignored unless it is one of {@see self::get_cohort_options()}.
      */
-    public function __construct(\stdClass $course, context_course $context, int $viewerid, int $groupid, int $forumcmid) {
+    public function __construct(
+        \stdClass $course,
+        context_course $context,
+        int $viewerid,
+        int $groupid,
+        int $forumcmid,
+        int $cohortid = 0
+    ) {
         $this->course = $course;
         $this->context = $context;
         $this->viewerid = $viewerid;
@@ -70,6 +84,7 @@ final class report {
         $this->data = new course_data($course, $context, $viewerid);
         $this->forums = $this->data->get_visible_forums();
         $this->forumcmid = isset($this->forums[$forumcmid]) ? $forumcmid : 0;
+        $this->cohortid = $cohortid && isset($this->get_cohort_options()[$cohortid]) ? $cohortid : 0;
         $now = \core\di::get(\core\clock::class)->time();
         $this->range = week_range::for_course($course, $now);
     }
@@ -94,6 +109,27 @@ final class report {
      */
     public function get_forum_cmid(): int {
         return $this->forumcmid;
+    }
+
+    /**
+     * Returns the cohorts the viewer can pick from: those with members enrolled in the course.
+     *
+     * @return string[] cohort id => name (plain text), sorted by name.
+     */
+    public function get_cohort_options(): array {
+        if ($this->cohorts === null) {
+            $this->cohorts = $this->data->get_cohorts();
+        }
+        return $this->cohorts;
+    }
+
+    /**
+     * Returns the selected cohort id after validation, 0 for all cohorts.
+     *
+     * @return int
+     */
+    public function get_cohort_id(): int {
+        return $this->cohortid;
     }
 
     /**
@@ -166,7 +202,7 @@ final class report {
         $viewfullnames = has_capability('moodle/site:viewfullnames', $this->context, $this->viewerid);
 
         $students = [];
-        foreach ($this->data->get_students($studentroles, $this->groupid) as $user) {
+        foreach ($this->data->get_students($studentroles, $this->groupid, $this->cohortid) as $user) {
             $urlparams = ['id' => $user->id, 'course' => $this->course->id];
             $students[] = [
                 'id' => (int) $user->id,
@@ -236,6 +272,7 @@ final class report {
             'course' => (int) $this->course->id,
             'group' => $this->groupid,
             'forum' => $this->forumcmid,
+            'cohort' => $this->cohortid,
             'scope' => $scope,
             'roles' => $studentroles,
             'fullnames' => has_capability('moodle/site:viewfullnames', $this->context, $this->viewerid),

@@ -160,6 +160,51 @@ final class report_test extends \advanced_testcase {
     }
 
     /**
+     * A cohort shows only its members, plus the Tutor, and combines with a group. Cohorts the
+     * viewer cannot pick are ignored, and each cohort gets its own cache entry.
+     */
+    public function test_cohort_filter(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/cohort/lib.php');
+        $f = $this->create_fixture();
+        $gen = $this->getDataGenerator();
+        $cohort = $gen->create_cohort(['name' => 'Year 2']);
+        cohort_add_member($cohort->id, $f->ada->id);
+        cohort_add_member($cohort->id, $f->cy->id);
+        $hidden = $gen->create_cohort(['name' => 'Hidden', 'visible' => 0]);
+        cohort_add_member($hidden->id, $f->bea->id);
+        $empty = $gen->create_cohort(['name' => 'Nobody']);
+        $teacherid = (int) $f->teacher->id;
+
+        $all = new report($f->course, $f->context, $teacherid, 0, 0);
+        $this->assertSame(0, $all->get_cohort_id());
+        $this->assertSame([(int) $cohort->id => 'Year 2'], $all->get_cohort_options());
+        $this->assertCount(4, $all->get_network()['nodes']);
+
+        // Bea is not in the cohort, so her reply to Ada is left out.
+        $report = new report($f->course, $f->context, $teacherid, 0, 0, (int) $cohort->id);
+        $this->assertSame((int) $cohort->id, $report->get_cohort_id());
+        $network = $report->get_network();
+        $this->assertSame(['Tutor', 'Ada Adams', 'Cy Clark'], array_column($network['nodes'], 'name'));
+        $this->assertSame(['Ada Adams-Tutor'], $this->edges($network));
+
+        // Bea is the group's only member, and not in the cohort.
+        $both = new report($f->course, $f->context, $teacherid, (int) $f->group->id, 0, (int) $cohort->id);
+        $this->assertSame(['Tutor'], array_column($both->get_network()['nodes'], 'name'));
+
+        foreach ([(int) $hidden->id, (int) $empty->id, 999999, -1] as $cohortid) {
+            $ignored = new report($f->course, $f->context, $teacherid, 0, 0, $cohortid);
+            $this->assertSame(0, $ignored->get_cohort_id());
+            $this->assertCount(4, $ignored->get_network()['nodes']);
+        }
+
+        // An administrator may pick the hidden cohort.
+        $admin = new report($f->course, $f->context, (int) get_admin()->id, 0, 0, (int) $hidden->id);
+        $this->assertSame((int) $hidden->id, $admin->get_cohort_id());
+        $this->assertSame(['Tutor', 'Bea Brown'], array_column($admin->get_network()['nodes'], 'name'));
+    }
+
+    /**
      * A group with no students gives a network without students, not an error.
      */
     public function test_empty_group(): void {

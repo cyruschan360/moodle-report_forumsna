@@ -83,9 +83,66 @@ Feature: Forum SNA report
     When I select "Group work" from the "Forum" singleselect
     Then I should see "1" in the "[data-region='kpi-connections']" "css_element"
 
+  Scenario: A cohort can be selected, and stays selected when the forum changes
+    Given the following "cohorts" exist:
+      | name   | idnumber | visible |
+      | Year 2 | Y2       | 1       |
+      | Hidden | HID      | 0       |
+    And the following "cohort members" exist:
+      | user     | cohort |
+      | student1 | Y2     |
+      | student3 | Y2     |
+      | student2 | HID    |
+    When I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
+    Then the "Cohort" select box should not contain "Hidden"
+    When I select "Year 2" from the "Cohort" singleselect
+    Then I should see "2" in the "[data-region='kpi-connections']" "css_element"
+    And I should see "Ada Adams" in the "table.rfn-table" "css_element"
+    And I should see "Cy Clark" in the "table.rfn-table" "css_element"
+    And I should not see "Bea Brown" in the "table.rfn-table" "css_element"
+    When I select "Weekly discussion" from the "Forum" singleselect
+    Then I should see "1" in the "[data-region='kpi-connections']" "css_element"
+    And the field "Cohort" matches value "Year 2"
+    And I should not see "Bea Brown" in the "table.rfn-table" "css_element"
+
+  Scenario: Courses without a group mode still offer their groups as a filter
+    Given the following "courses" exist:
+      | fullname | shortname | groupmode |
+      | Course 2 | C2        | 0         |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | teacher2 | C2     | teacher        |
+      | student1 | C2     | student        |
+      | student2 | C2     | student        |
+    And the following "groups" exist:
+      | name       | course | idnumber |
+      | Tutorial C | C2     | GC       |
+    And the following "group members" exist:
+      | user     | group |
+      | student2 | GC    |
+    And the following "activities" exist:
+      | activity | name        | course | idnumber |
+      | forum    | Course chat | C2     | forum3   |
+    And the following "mod_forum > discussions" exist:
+      | user     | forum  | name   | message |
+      | teacher2 | forum3 | Hello  | Hi all. |
+    And the following "mod_forum > posts" exist:
+      | user     | parentsubject | subject   | message |
+      | student1 | Hello         | Ada hello | Hi Tom. |
+      | student2 | Ada hello     | Bea hello | Hi Ada. |
+    When I am on the "Course 2" "report_forumsna > Course" page logged in as "teacher2"
+    Then I should see "2" in the "[data-region='kpi-connections']" "css_element"
+    When I select "Tutorial C" from the "Group" singleselect
+    Then I should see "Bea Brown" in the "table.rfn-table" "css_element"
+    And I should not see "Ada Adams" in the "table.rfn-table" "css_element"
+    And I should see "0" in the "[data-region='kpi-connections']" "css_element"
+    When I select "Course chat" from the "Forum" singleselect
+    Then the field "Group" matches value "Tutorial C"
+    And I should not see "Ada Adams" in the "table.rfn-table" "css_element"
+
   Scenario: Flags use connections only when activity data is not available
     Given the following config values are set as admin:
-      | enabled_stores      |   | tool_log            |
+      | enabled_stores      |   | tool_log        |
       | connectionthreshold | 1 | report_forumsna |
     When I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     Then I should see "Activity data is not available"
