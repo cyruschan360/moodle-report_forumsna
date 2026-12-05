@@ -130,8 +130,21 @@ const buildStyle = (palette, reducedMotion) => {
         {selector: 'node.gother', style: {'background-color': palette.other}},
         {selector: 'node.tutor', style: {'background-color': palette.text}},
         {selector: 'node.flagged', style: {'background-color': palette.danger, 'outline-opacity': 0.85}},
-        {selector: 'node.labelled, node.hover, node.sel, node.kbfocus', style: {'label': 'data(name)'}},
+        {selector: 'node.labelled, node.hover, node.sel, node.kbfocus, node.found', style: {'label': 'data(name)'}},
         {selector: 'node.dim', style: {'opacity': 0.25}},
+        {
+            selector: 'node.found',
+            style: {
+                'opacity': 1,
+                'border-color': palette.accent,
+                'border-width': 3,
+                'underlay-color': palette.accent,
+                'underlay-opacity': 0.45,
+                'underlay-padding': 7,
+                'underlay-shape': 'ellipse',
+                'z-index': 30,
+            },
+        },
         {
             selector: 'node.sel, node.kbfocus',
             style: {'border-color': palette.accent, 'border-width': 3, 'z-index': 20},
@@ -201,6 +214,7 @@ export default class NetworkGraph {
         this.onSelect = onSelect;
         this.selected = null;
         this.focused = null;
+        this.matches = null;
         this.colourByGroup = true;
         this.showDirection = false;
         this.stats = null;
@@ -388,16 +402,40 @@ export default class NetworkGraph {
     setSelected(idx) {
         this.selected = idx;
         this.cy.batch(() => this.applyHighlight());
+        if (idx !== null) {
+            this.reveal(this.cy.getElementById(`n${idx}`));
+        }
     }
 
     /**
-     * Highlights the selected node's visible edges and neighbours; dims everything else.
+     * Marks the people found by a search (or clears the search), and brings them into view.
+     *
+     * @param {Set<number>|null} matches Node indexes found, or null when there is no search.
+     */
+    setMatches(matches) {
+        this.matches = matches;
+        this.cy.batch(() => this.applyHighlight());
+        if (matches && matches.size) {
+            this.reveal(this.cy.nodes('.found'));
+        }
+    }
+
+    /**
+     * Highlights the selected node's visible edges and neighbours, and the people found by a search;
+     * dims everything else.
      */
     applyHighlight() {
         const cy = this.cy;
         const idx = this.selected;
-        cy.elements().removeClass('hl dim sel');
+        cy.elements().removeClass('hl dim sel found');
+        const found = this.matches ? cy.nodes().filter((node) => this.matches.has(node.data('idx'))) : cy.collection();
+        found.addClass('found');
         if (idx === null) {
+            if (this.matches) {
+                // Without a selection, a search dims everyone else and the replies that do not involve them.
+                cy.nodes().difference(found).addClass('dim');
+                cy.edges().difference(found.connectedEdges()).addClass('dim');
+            }
             return;
         }
         const node = cy.getElementById(`n${idx}`);
@@ -407,6 +445,24 @@ export default class NetworkGraph {
         cy.edges().difference(visible).addClass('dim');
         const neighbours = visible.connectedNodes();
         cy.nodes().difference(neighbours).difference(node).addClass('dim');
+    }
+
+    /**
+     * Pans to nodes that are outside the view, for example when zoomed in.
+     *
+     * @param {Object} nodes Cytoscape collection.
+     */
+    reveal(nodes) {
+        const cy = this.cy;
+        const width = cy.width();
+        const height = cy.height();
+        const outside = nodes.some((node) => {
+            const position = node.renderedPosition();
+            return position.x < 20 || position.y < 20 || position.x > width - 20 || position.y > height - 20;
+        });
+        if (outside) {
+            cy.animate({center: {eles: nodes}}, {duration: this.reducedMotion ? 0 : 250});
+        }
     }
 
     /**
@@ -424,12 +480,7 @@ export default class NetworkGraph {
         const node = cy.getElementById(`n${idx}`);
         node.addClass('kbfocus');
         // Keep the focused node in view when zoomed in.
-        const position = node.renderedPosition();
-        const width = cy.width();
-        const height = cy.height();
-        if (position.x < 20 || position.y < 20 || position.x > width - 20 || position.y > height - 20) {
-            cy.animate({center: {eles: node}}, {duration: this.reducedMotion ? 0 : 250});
-        }
+        this.reveal(node);
     }
 
     /**

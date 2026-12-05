@@ -302,12 +302,16 @@ final class network_report_test extends \advanced_testcase {
         $this->assertStringContainsString('data-action="direction"', $html);
         $this->assertStringContainsString(get_string('bridging', 'report_forumsna'), $html);
         $this->assertStringContainsString('data-col="bridging"', $html);
+        $search = '/<label class="rfn-visually-hidden" for="(rfn\w+-search)">' .
+            preg_quote(get_string('findstudent', 'report_forumsna'), '/') . '<\/label>\s*<input type="search"[^>]* id="\1"/';
+        $this->assertMatchesRegularExpression($search, $html);
 
-        // Without the diagram there is no direction switch and no bridging column.
+        // Without the diagram there is no direction switch and no bridging column, but the table can still be searched.
         $html = $renderer->render(new network_report($network, 'Subtitle', false, false));
         $this->assertStringNotContainsString('rfn-test-download', $html);
         $this->assertStringNotContainsString('data-action="direction"', $html);
         $this->assertStringNotContainsString('data-col="bridging"', $html);
+        $this->assertMatchesRegularExpression($search, $html);
     }
 
     /**

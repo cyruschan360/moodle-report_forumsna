@@ -81,6 +81,19 @@
     letter-spacing: .02em;
 }
 
+.report-forumsna .rfn-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.25rem;
+    margin-inline-start: auto;
+}
+
+.report-forumsna .rfn-search .form-control {
+    width: 13rem;
+    max-width: 100%;
+}
+
 .report-forumsna .rfn-toggles {
     display: flex;
     flex-wrap: wrap;

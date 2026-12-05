@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Forum SNA report: week slider, play, colour toggle, KPIs,
+ * Forum SNA report: week slider, play, colour toggle, search, KPIs,
  * detail card, accessible table and keyboard navigation.
  *
  * @module     report_forumsna/network
@@ -61,6 +61,8 @@ const STRING_KEYS = [
     {key: 'sparkrange', param: {from: '[[from]]', to: '[[to]]'}},
     {key: 'play'},
     {key: 'pause'},
+    {key: 'searchmatches', param: '[[count]]'},
+    {key: 'searchnomatches', param: '[[query]]'},
 ];
 
 /**
@@ -72,6 +74,15 @@ const STRING_KEYS = [
  */
 const fill = (text, values = {}) => text.replace(/\[\[(\w+)\]\]/g, (match, name) =>
     (Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match));
+
+/**
+ * Prepares a name or a search for matching: lower case, without accents, single spaces.
+ *
+ * @param {string} text A name or what was typed.
+ * @returns {string}
+ */
+const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
  * Loads the strings the report needs.
@@ -108,6 +119,8 @@ class Report {
         this.week = network.weeks.current;
         this.selected = null;
         this.focused = null;
+        this.matches = null;
+        this.searchTimer = null;
         this.stats = computeStats(network, this.week);
         this.bridging = null;
         this.renderToken = 0;
@@ -131,6 +144,8 @@ class Report {
             play: find('[data-action="play"]'),
             colour: find('[data-action="colour"]'),
             direction: find('[data-action="direction"]'),
+            search: find('[data-action="search"]'),
+            names: find('[data-region="names"]'),
         };
         this.table = document.getElementById(`${root.id}-table`);
         this.tableRows = new Map();
@@ -185,7 +200,10 @@ class Report {
      * Wires up the controls.
      */
     bindControls() {
-        const {slider, play, colour, direction, graph} = this.regions;
+        const {slider, play, colour, direction, search, graph} = this.regions;
+        if (search) {
+            this.bindSearch(search);
+        }
         if (slider) {
             slider.disabled = false;
             slider.addEventListener('input', () => {
@@ -225,6 +243,75 @@ class Report {
                 this.select(idx);
                 this.regions.graph.scrollIntoView({block: 'nearest', behavior: this.graph.reducedMotion ? 'auto' : 'smooth'});
             });
+        }
+    }
+
+    /**
+     * Wires up the search field, and suggests the names of everyone in the network.
+     *
+     * @param {HTMLInputElement} search The search field.
+     */
+    bindSearch(search) {
+        if (this.regions.names) {
+            const names = [...new Set(this.network.nodes.map((node) => node.name))];
+            this.regions.names.replaceChildren(...names.map((name) => {
+                const option = document.createElement('option');
+                option.value = name;
+                return option;
+            }));
+        }
+        search.disabled = false;
+        search.addEventListener('input', () => this.search(search.value));
+        search.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                this.selectFirstMatch();
+            } else if (event.key === 'Escape' && search.value !== '') {
+                event.preventDefault();
+                search.value = '';
+                this.search('');
+            }
+        });
+    }
+
+    /**
+     * Finds the people whose name contains what was typed: highlights them in the diagram and
+     * shows only their rows in the table. An empty search shows everyone again.
+     *
+     * @param {string} query What was typed.
+     */
+    search(query) {
+        const term = searchable(query);
+        this.matches = term === '' ? null : new Set(this.network.nodes
+            .map((node, idx) => (searchable(node.name).includes(term) ? idx : -1))
+            .filter((idx) => idx >= 0));
+        if (this.graph) {
+            this.graph.setMatches(this.matches);
+        }
+        this.tableRows.forEach((row, idx) => {
+            row.hidden = this.matches !== null && !this.matches.has(idx);
+        });
+        window.clearTimeout(this.searchTimer);
+        if (this.matches === null) {
+            return;
+        }
+        // Announce the result once typing pauses.
+        const count = this.matches.size;
+        this.searchTimer = window.setTimeout(() => this.announce(count ?
+            fill(this.strings.searchmatches, {count}) :
+            fill(this.strings.searchnomatches, {query: query.trim()})), 500);
+    }
+
+    /**
+     * Selects the first person found, in keyboard order, to show their details.
+     */
+    selectFirstMatch() {
+        if (!this.graph || !this.matches) {
+            return;
+        }
+        const idx = this.order.find((i) => this.matches.has(i));
+        if (idx !== undefined) {
+            this.select(idx);
         }
     }
 

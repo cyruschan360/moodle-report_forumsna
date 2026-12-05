@@ -217,6 +217,27 @@ Feature: Forum SNA report
     And ".report-forumsna [data-region='graph'] canvas" "css_element" should exist
 
   @javascript
+  Scenario: Finding a student highlights them and narrows the table
+    Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
+    And the forum network diagram is ready
+    And I click on "Show as table" "text"
+    When I set the field "Find a student" to "bea"
+    Then I should see "Bea Brown" in the ".rfn-table" "css_element"
+    And I should not see "Ada Adams" in the ".rfn-table" "css_element"
+    And I should not see "Cy Clark" in the ".rfn-table" "css_element"
+    And ".report-forumsna [data-region='graph'] canvas" "css_element" should exist
+    When I press the enter key
+    Then I should see "Bea Brown" in the "[data-region='detail']" "css_element"
+    And I should see "Peers connected" in the "[data-region='detail']" "css_element"
+    When I press the escape key
+    Then I should see "Ada Adams" in the ".rfn-table" "css_element"
+    And I should see "Cy Clark" in the ".rfn-table" "css_element"
+    And the field "Find a student" matches value ""
+    When I set the field "Find a student" to "nobody here"
+    Then I should not see "Ada Adams" in the ".rfn-table" "css_element"
+    And I should not see "Bea Brown" in the ".rfn-table" "css_element"
+
+  @javascript
   Scenario: The download is for the week on the slider
     Given I am on the "Course 1" "report_forumsna > Course" page logged in as "teacher1"
     And the forum network diagram is ready

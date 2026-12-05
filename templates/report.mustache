@@ -68,18 +68,28 @@
             <h2 class="rfn-title" id="{{uniqid}}-title">{{#str}}pluginname, report_forumsna{{/str}}</h2>
             <span class="rfn-subtitle">{{subtitle}}</span>
         </div>
-        {{#graphenabled}}
-        <div class="rfn-toggles">
-            <div class="form-check rfn-toggle">
-                <input class="form-check-input" type="checkbox" id="{{uniqid}}-colour" data-action="colour" checked disabled>
-                <label class="form-check-label" for="{{uniqid}}-colour">{{#str}}colourbygroup, report_forumsna{{/str}}</label>
+        <div class="rfn-tools">
+            <div class="rfn-search">
+                <label class="rfn-visually-hidden" for="{{uniqid}}-search">{{#str}}findstudent, report_forumsna{{/str}}</label>
+                <input type="search" class="form-control form-control-sm" id="{{uniqid}}-search" data-action="search"
+                    placeholder="{{#str}}findstudent, report_forumsna{{/str}}" autocomplete="off" spellcheck="false"
+                    list="{{uniqid}}-names" aria-describedby="{{uniqid}}-searchhelp" disabled>
+                <datalist id="{{uniqid}}-names" data-region="names"></datalist>
+                <span class="rfn-visually-hidden" id="{{uniqid}}-searchhelp">{{#str}}findstudenthelp, report_forumsna{{/str}}</span>
             </div>
-            <div class="form-check rfn-toggle">
-                <input class="form-check-input" type="checkbox" id="{{uniqid}}-direction" data-action="direction" disabled>
-                <label class="form-check-label" for="{{uniqid}}-direction">{{#str}}showdirection, report_forumsna{{/str}}</label>
+            {{#graphenabled}}
+            <div class="rfn-toggles">
+                <div class="form-check rfn-toggle">
+                    <input class="form-check-input" type="checkbox" id="{{uniqid}}-colour" data-action="colour" checked disabled>
+                    <label class="form-check-label" for="{{uniqid}}-colour">{{#str}}colourbygroup, report_forumsna{{/str}}</label>
+                </div>
+                <div class="form-check rfn-toggle">
+                    <input class="form-check-input" type="checkbox" id="{{uniqid}}-direction" data-action="direction" disabled>
+                    <label class="form-check-label" for="{{uniqid}}-direction">{{#str}}showdirection, report_forumsna{{/str}}</label>
+                </div>
             </div>
+            {{/graphenabled}}
         </div>
-        {{/graphenabled}}
     </div>
     <div class="rfn-body">
         {{#graphenabled}}
