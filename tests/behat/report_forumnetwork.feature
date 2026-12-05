@@ -91,6 +91,35 @@ Feature: Forum interaction network report
     Then I should see "Activity data is not available"
     And I should see "2" in the "[data-region='kpi-flagged']" "css_element"
 
+  Scenario: A course without forums explains why there is no network
+    Given the following "courses" exist:
+      | fullname | shortname |
+      | Course 2 | C2        |
+    And the following "course enrolments" exist:
+      | user     | course | role           |
+      | teacher1 | C2     | editingteacher |
+      | student1 | C2     | student        |
+    When I am on the "Course 2" "report_forumnetwork > Course" page logged in as "teacher1"
+    Then I should see "There are no forums in this course that you can see."
+    And "[data-region='kpi-connections']" "css_element" should not exist
+
+  Scenario: Without graded roles the report explains that it cannot find the students
+    Given the following config values are set as admin:
+      | gradebookroles | |
+    When I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    Then I should see "No roles are set as graded roles"
+    And I should see "There are no active students to show."
+    And "[data-region='kpi-connections']" "css_element" should not exist
+
+  Scenario: A course above the size limit shows the table without the diagram
+    Given the following config values are set as admin:
+      | maxnodes | 2 | report_forumnetwork |
+    When I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
+    Then I should see "This network has 4 people, more than the 2 the diagram is set to draw."
+    And "[data-region='graph']" "css_element" should not exist
+    And I should see "3" in the "[data-region='kpi-connections']" "css_element"
+    And I should see "Tutorial A" in the "Ada Adams" "table_row"
+
   Scenario: Administrators can hide the credit link
     Given I am on the "Course 1" "report_forumnetwork > Course" page logged in as "teacher1"
     And I should see "Gigantic Work"

@@ -222,6 +222,294 @@ final class network_builder_test extends \advanced_testcase {
     }
 
     /**
+     * An empty course gives an empty network with zero figures, not errors.
+     */
+    public function test_build_empty(): void {
+        $network = network_builder::build([], [], 'Tutor', [], [], [], new week_range(self::START, 3, 0, 3), new thresholds());
+        $this->assertSame([], $network['nodes']);
+        $this->assertSame([], $network['replies']);
+        $this->assertSame([], $network['groups']);
+        $this->assertTrue($network['activity']);
+        $this->assertSame(
+            ['edges' => [], 'pernode' => [], 'connections' => 0, 'density' => 0.0, 'flagged' => 0],
+            network_builder::compute_stats($network, 3)
+        );
+    }
+
+    /**
+     * With staff only (no students), the Tutor is alone: replies between staff are not connections.
+     */
+    public function test_build_tutor_only(): void {
+        $network = network_builder::build(
+            [],
+            [10, 11],
+            'Tutor',
+            [['fromid' => 10, 'toid' => 11, 'created' => self::START], ['fromid' => 11, 'toid' => 10, 'created' => self::START]],
+            [10 => [5, 5]],
+            [],
+            new week_range(self::START, 2, 0, 2),
+            new thresholds(10, 20, 8)
+        );
+        $this->assertSame(['Tutor'], array_column($network['nodes'], 'name'));
+        $this->assertArrayNotHasKey('active', $network['nodes'][0]);
+        $this->assertSame([], $network['replies']);
+        $stats = network_builder::compute_stats($network, 2);
+        $this->assertSame(0, $stats['flagged']);
+        $this->assertSame(0.0, $stats['density']);
+        $this->assertFalse($stats['pernode'][0]['flagged']);
+    }
+
+    /**
+     * The Tutor is never flagged, even with no connections and the strictest rule.
+     */
+    public function test_tutor_never_flagged(): void {
+        $network = network_builder::build(
+            [['id' => 1, 'name' => 'Ada', 'group' => -1]],
+            [10],
+            'Tutor',
+            [],
+            [],
+            [],
+            new week_range(self::START, 2, 0, 2),
+            new thresholds(10, 20, 8)
+        );
+        $stats = network_builder::compute_stats($network, 2);
+        $this->assertSame([false, true], array_column($stats['pernode'], 'flagged'));
+        $this->assertSame(1, $stats['flagged']);
+    }
+
+    /**
+     * A member of staff who is also listed as a student is part of the Tutor, and duplicate students appear once.
+     */
+    public function test_build_staff_listed_as_student(): void {
+        $network = network_builder::build(
+            [
+                ['id' => 10, 'name' => 'Tia Teacher', 'group' => -1],
+                ['id' => 1, 'name' => 'Ada', 'group' => -1],
+                ['id' => 1, 'name' => 'Ada again', 'group' => -1],
+            ],
+            [10],
+            'Tutor',
+            [['fromid' => 1, 'toid' => 10, 'created' => self::START]],
+            null,
+            [],
+            new week_range(self::START, 1, 0, 1),
+            new thresholds()
+        );
+        $this->assertSame(['Tutor', 'Ada'], array_column($network['nodes'], 'name'));
+        $this->assertSame([[1, 0, 0, 1]], $network['replies']);
+    }
+
+    /**
+     * Ids may come from the database as strings, and replies as objects from any iterable.
+     */
+    public function test_build_accepts_strings_objects_and_iterables(): void {
+        $range = new week_range(self::START, 2, 0, 2);
+        $build = function (array $students, array $tutorids, iterable $replies, ?array $activity) use ($range): array {
+            return network_builder::build($students, $tutorids, 'Tutor', $replies, $activity, [], $range, new thresholds());
+        };
+        $expected = $build(
+            [['id' => 1, 'name' => 'Ada', 'group' => -1], ['id' => 2, 'name' => 'Bea', 'group' => -1]],
+            [10],
+            [['fromid' => 1, 'toid' => 2, 'created' => self::START], ['fromid' => 10, 'toid' => 1, 'created' => self::START]],
+            [1 => [1, 2]]
+        );
+
+        $replies = (function () {
+            yield (object) ['fromid' => '1', 'toid' => '2', 'created' => (string) self::START];
+            yield (object) ['fromid' => '10', 'toid' => '1', 'created' => (string) self::START];
+        })();
+        $actual = $build(
+            [['id' => '1', 'name' => 'Ada', 'group' => '-1'], ['id' => '2', 'name' => 'Bea', 'group' => '-1']],
+            ['10'],
+            $replies,
+            ['1' => ['1', '2']]
+        );
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * Students sort naturally and case-insensitively by name, then by id; students without a group come last.
+     */
+    public function test_sort_order(): void {
+        $network = network_builder::build(
+            [
+                ['id' => 7, 'name' => 'Student 10', 'group' => 0],
+                ['id' => 6, 'name' => 'student 2', 'group' => 0],
+                ['id' => 9, 'name' => 'Sam', 'group' => 0, 'profileurl' => 'user9'],
+                ['id' => 3, 'name' => 'Sam', 'group' => 0, 'profileurl' => 'user3'],
+                ['id' => 1, 'name' => 'Aaron', 'group' => -1],
+                ['id' => 2, 'name' => 'Zoe', 'group' => 1],
+            ],
+            [],
+            'Tutor',
+            [],
+            null,
+            [['name' => 'G1', 'slot' => 0], ['name' => 'G2', 'slot' => 1]],
+            new week_range(self::START, 1, 0, 1),
+            new thresholds()
+        );
+        $this->assertSame(['Sam', 'Sam', 'student 2', 'Student 10', 'Zoe', 'Aaron'], array_column($network['nodes'], 'name'));
+        // The two Sams keep a stable order by id, so the layout does not change between views.
+        $this->assertSame(['user3', 'user9'], array_slice(array_column($network['nodes'], 'profileurl'), 0, 2));
+        $this->assertSame([0, 0, 0, 0, 1, -1], array_column($network['nodes'], 'group'));
+    }
+
+    /**
+     * Active-day series are trimmed to the window, ignore people outside the network, and are whole numbers.
+     */
+    public function test_activity_series_normalised(): void {
+        $network = network_builder::build(
+            [['id' => 1, 'name' => 'Ada', 'group' => -1]],
+            [10],
+            'Tutor',
+            [],
+            [1 => [-1 => 9, 0 => '2', 1 => 3, 2 => 4, 7 => 5], 10 => [7, 7], 99 => [1, 1]],
+            [],
+            new week_range(self::START, 2, 0, 2),
+            new thresholds()
+        );
+        $this->assertSame([2, 3], $network['nodes'][1]['active']);
+        $this->assertArrayNotHasKey('active', $network['nodes'][0]);
+        $this->assertCount(2, $network['nodes']);
+    }
+
+    /**
+     * Every sender, receiver and week combination survives the aggregation key, even in the corners.
+     */
+    public function test_build_replies_all_combinations(): void {
+        $students = [];
+        foreach ([1, 2, 3] as $id) {
+            $students[] = ['id' => $id, 'name' => "S$id", 'group' => -1];
+        }
+        $userids = [10, 1, 2, 3]; // Node order: Tutor, S1, S2, S3.
+        $numweeks = 3;
+        $replies = [];
+        $expected = [];
+        foreach ($userids as $from => $fromid) {
+            foreach ($userids as $to => $toid) {
+                if ($from === $to) {
+                    continue;
+                }
+                for ($week = 0; $week < $numweeks; $week++) {
+                    // Week w gets w + 1 replies, so counts are checked too.
+                    for ($i = 0; $i <= $week; $i++) {
+                        $replies[] = ['fromid' => $fromid, 'toid' => $toid, 'created' => self::START + $week * WEEKSECS + $i];
+                    }
+                    $expected[] = [$from, $to, $week, $week + 1];
+                }
+            }
+        }
+        shuffle($replies);
+        $range = new week_range(self::START, $numweeks, 0, $numweeks);
+        $network = network_builder::build($students, [10], 'Tutor', $replies, null, [], $range, new thresholds());
+        $this->assertSame($expected, $network['replies']);
+
+        // A complete network: every pair connected, weighted by replies both ways over all weeks.
+        $stats = network_builder::compute_stats($network, $numweeks);
+        $this->assertSame(6, $stats['connections']);
+        $this->assertSame(100.0, $stats['density']);
+        $this->assertSame([12], array_values(array_unique(array_column($stats['edges'], 2))));
+    }
+
+    /**
+     * Data provider for {@see test_flag_boundaries}.
+     *
+     * @return array
+     */
+    public static function flag_boundaries_provider(): array {
+        // Connections at week 1: Tutor 1, Ada 2, Bea 1, Dee 0, Cy 0; at week 4: Tutor 2, Ada 2, Bea 2, Dee 1, Cy 1.
+        // Active days in weeks 2-4: Ada 2, Bea 3, Dee 10, Cy 21; in all weeks: Ada 11, Bea 3, Dee 10, Cy 28.
+        $activity = [1 => [9, 1, 0, 1], 2 => [0, 3, 0, 0], 3 => [7, 7, 7, 7], 4 => [0, 0, 5, 5]];
+        $none = [false, false, false, false, false];
+        return [
+            'connections equal to the threshold are flagged' => [null, [2, 0, 3], 4, [false, true, true, true, true]],
+            'one connection more is not' => [null, [1, 0, 3], 4, [false, false, false, true, true]],
+            'threshold 0 flags students with no connections' => [null, [0, 0, 3], 1, [false, false, false, true, true]],
+            'threshold 0 flags nobody once everyone has a connection' => [null, [0, 0, 3], 4, $none],
+            'active days equal to the threshold are flagged' => [$activity, [0, 2, 3], 4, [false, true, false, false, false]],
+            'one active day more is not' => [$activity, [0, 1, 3], 4, $none],
+            'activity threshold 0 flags only students with no recent activity' =>
+                [[1 => [9, 0, 0, 0], 2 => [0, 0, 0, 1], 3 => [1, 1, 1, 1], 4 => [1, 1, 1, 1]], [0, 0, 3], 4,
+                [false, true, false, false, false]],
+            'either rule is enough' => [$activity, [1, 2, 3], 4, [false, true, false, true, true]],
+            'a one-week window counts only the selected week' => [$activity, [0, 4, 1], 4, [false, true, true, false, false]],
+            'a window longer than the course counts every week' => [$activity, [0, 9, 8], 4, [false, false, true, false, false]],
+            'the same rule with a three-week window' => [$activity, [0, 9, 3], 4, [false, true, true, false, false]],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('flag_boundaries_provider')]
+    /**
+     * Thresholds are inclusive ("this many or fewer"), and either rule flags a student.
+     *
+     * @dataProvider flag_boundaries_provider
+     * @param array|null $activity Active days per user, or null for no log data.
+     * @param int[] $rule Connection threshold, active-day threshold and window.
+     * @param int $week Selected week.
+     * @param bool[] $expected Flags for Tutor, Ada, Bea, Dee and Cy.
+     */
+    public function test_flag_boundaries(?array $activity, array $rule, int $week, array $expected): void {
+        $stats = network_builder::compute_stats($this->fixture($activity, new thresholds(...$rule)), $week);
+        $this->assertSame($expected, array_column($stats['pernode'], 'flagged'));
+        $this->assertSame(count(array_filter($expected)), $stats['flagged']);
+    }
+
+    /**
+     * Data provider for {@see test_density_rounding}.
+     *
+     * @return array
+     */
+    public static function density_provider(): array {
+        return [
+            'nobody' => [0, 0, 0.0],
+            'one person' => [1, 0, 0.0],
+            'a pair' => [2, 1, 100.0],
+            'a third' => [3, 1, 33.3],
+            'two thirds' => [3, 2, 66.7],
+            'complete' => [4, 6, 100.0],
+            'just below 10%' => [11, 5, 9.1],
+            '6.25% rounds half up' => [33, 33, 6.3],
+            '1.25% rounds half up' => [65, 26, 1.3],
+            'a single connection in a big course rounds to 0' => [200, 1, 0.0],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('density_provider')]
+    /**
+     * Density uses integer maths so PHP and JavaScript round the same way, half up.
+     *
+     * @dataProvider density_provider
+     * @param int $people Number of people.
+     * @param int $connections Number of connected pairs.
+     * @param float $expected Density in percent.
+     */
+    public function test_density_rounding(int $people, int $connections, float $expected): void {
+        $network = ['nodes' => array_fill(0, $people, ['tutor' => false]), 'weeks' => ['count' => 1],
+            'thresholds' => ['connections' => 2, 'activedays' => 2, 'window' => 3], 'activity' => false, 'replies' => []];
+        for ($a = 0; $a < $people && count($network['replies']) < $connections; $a++) {
+            for ($b = $a + 1; $b < $people && count($network['replies']) < $connections; $b++) {
+                $network['replies'][] = [$a, $b, 0, 1];
+            }
+        }
+        $stats = network_builder::compute_stats($network, 1);
+        $this->assertSame($connections, $stats['connections']);
+        $this->assertSame($expected, $stats['density']);
+    }
+
+    /**
+     * The network survives a JSON round trip (to the browser, or the cache) with the same statistics.
+     */
+    public function test_json_round_trip(): void {
+        $network = $this->fixture([1 => [9, 1, 0, 1], 3 => [7, 7, 7, 7]]);
+        $decoded = json_decode(json_encode($network), true);
+        $this->assertSame($network, $decoded);
+        for ($week = 1; $week <= 4; $week++) {
+            $this->assertSame(network_builder::compute_stats($network, $week), network_builder::compute_stats($decoded, $week));
+        }
+    }
+
+    /**
      * Without staff posters there is no Tutor node.
      */
     public function test_build_without_tutor(): void {

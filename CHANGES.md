@@ -1,5 +1,22 @@
 # Changes
 
+## Unreleased
+
+### Documentation
+
+- README: a full installation guide (plugins directory, ZIP upload including GitHub ZIPs, git, manual copy, browser or command-line finish), set-up checklists for the site and for each course, scripted settings, upgrading, uninstalling, troubleshooting, and how to set up a test environment.
+
+### Fixes
+
+- The network cache now has a name on *Site administration › Plugins › Caching › Configuration*, instead of `[[cachedef_network]]`.
+
+### Development
+
+- Edge-case tests:
+  - new tests for the flagging rule, the credit links, the view event, the `lib.php` callbacks, default permissions, the cache definition and the report template;
+  - more cases for course dates and week boundaries, empty and staff-only networks, flag and density boundaries, hidden and timed forums, forced group modes, enrolment states, groupings, log boundaries, cache expiry and sharing, and long courses;
+  - Behat scenarios for courses without forums, sites without graded roles, and networks above the size limit.
+
 ## 0.1.0 (2026-12-04)
 
 First release, for Moodle 4.5 to 5.3. Beta.

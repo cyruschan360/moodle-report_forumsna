@@ -32,6 +32,7 @@ $string['activitythreshold_desc'] = 'Flag a student who was active in the course
 $string['activitywindow'] = 'Activity window (weeks)';
 $string['activitywindow_desc'] = 'Number of weeks, ending at the week selected on the slider, over which active days are counted.';
 $string['allforums'] = 'All forums';
+$string['cachedef_network'] = 'Computed forum interaction networks';
 $string['cachettl'] = 'Reuse results for';
 $string['cachettl_desc'] = 'How long a computed network is reused before the report reads the database again. Shorter is fresher; longer makes the page faster in large courses.';
 $string['cachettlnone'] = 'Do not reuse';

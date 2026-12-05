@@ -135,7 +135,7 @@ final class course_data_test extends \advanced_testcase {
      */
     private function pairs(array $rows, \stdClass $f): array {
         $names = [];
-        foreach (['teacher', 'ta', 'ada', 'bea', 'cy', 'suspended', 'outsider'] as $name) {
+        foreach (['teacher', 'ta', 'ada', 'bea', 'cy', 'suspended', 'outsider', 'norole', 'manager'] as $name) {
             $names[$f->$name->id] = $name;
         }
         $pairs = array_map(static fn(array $row): string => $names[$row[0]] . '>' . $names[$row[1]], $rows);
@@ -150,6 +150,77 @@ final class course_data_test extends \advanced_testcase {
         $f = $this->create_fixture();
         $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
         $this->assertSame([(int) $f->forum->cmid, (int) $f->separate->cmid], array_keys($data->get_visible_forums()));
+    }
+
+    /**
+     * Hidden forums count only for viewers who can see hidden activities; a course without forums has none.
+     */
+    public function test_get_visible_forums_hidden(): void {
+        global $DB;
+        $f = $this->create_fixture();
+        $hidden = $this->getDataGenerator()->create_module('forum', ['course' => $f->course->id, 'visible' => 0]);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'teacher']);
+        assign_capability('moodle/course:viewhiddenactivities', CAP_PROHIBIT, $roleid, $f->context->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $forums = (new course_data($f->course, $f->context, (int) $f->teacher->id))->get_visible_forums();
+        $this->assertArrayHasKey($hidden->cmid, $forums);
+
+        $forums = (new course_data($f->course, $f->context, (int) $f->ta->id))->get_visible_forums();
+        $this->assertArrayNotHasKey($hidden->cmid, $forums);
+        $this->assertArrayHasKey($f->forum->cmid, $forums);
+
+        $empty = $this->getDataGenerator()->create_course();
+        $data = new course_data($empty, context_course::instance($empty->id), (int) get_admin()->id);
+        $this->assertSame([], $data->get_visible_forums());
+    }
+
+    /**
+     * No forums give an empty scope without running queries.
+     */
+    public function test_get_forum_scope_without_forums(): void {
+        global $DB;
+        $f = $this->create_fixture();
+        $data = new course_data($f->course, $f->context, (int) $f->ta->id);
+        $queries = $DB->perf_get_reads();
+        $this->assertSame(
+            ['open' => [], 'restricted' => [], 'private' => [], 'hidden' => [], 'qanda' => [], 'mygroups' => []],
+            $data->get_forum_scope([])
+        );
+        $this->assertSame($queries, $DB->perf_get_reads());
+    }
+
+    /**
+     * A group mode forced at course level applies to every forum, whatever its own setting.
+     */
+    public function test_get_forum_scope_forced_group_mode(): void {
+        global $DB;
+        $f = $this->create_fixture();
+        $DB->update_record('course', (object) ['id' => $f->course->id, 'groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        rebuild_course_cache($f->course->id, true);
+        $course = get_course($f->course->id);
+
+        // A group B discussion in the forum that has no groups of its own.
+        $forumgen = $this->getDataGenerator()->get_plugin_generator('mod_forum');
+        $discussion = $forumgen->create_discussion(['course' => $course->id, 'forum' => $f->forum->id,
+            'userid' => $f->teacher->id, 'groupid' => $f->groupb->id]);
+        $forumgen->create_post(['discussion' => $discussion->id, 'parent' => $discussion->firstpost,
+            'userid' => $f->outsider->id]);
+
+        $all = [(int) $f->forum->id, (int) $f->separate->id];
+        sort($all);
+        $data = new course_data($course, $f->context, (int) $f->ta->id);
+        $scope = $data->get_forum_scope($data->get_visible_forums());
+        $this->assertSame([], $scope['open']);
+        $this->assertSame($all, $scope['restricted']);
+        $this->assertNotContains('outsider>teacher', $this->pairs($data->get_replies($scope), $f));
+
+        // Staff who can access all groups still see everything.
+        $data = new course_data($course, $f->context, (int) $f->teacher->id);
+        $scope = $data->get_forum_scope($data->get_visible_forums());
+        $this->assertSame($all, $scope['open']);
+        $this->assertSame([], $scope['restricted']);
+        $this->assertContains('outsider>teacher', $this->pairs($data->get_replies($scope), $f));
     }
 
     /**
@@ -207,6 +278,24 @@ final class course_data_test extends \advanced_testcase {
     }
 
     /**
+     * A restricted viewer who belongs to no group sees only the discussions for all participants.
+     */
+    public function test_get_replies_viewer_in_no_group(): void {
+        $f = $this->create_fixture();
+        $loner = $this->getDataGenerator()->create_and_enrol($f->course, 'teacher');
+        $data = new course_data($f->course, $f->context, (int) $loner->id);
+        $scope = $data->get_forum_scope($data->get_visible_forums());
+        $this->assertSame([(int) $f->separate->id], $scope['restricted']);
+        $this->assertSame([], $scope['mygroups']);
+
+        // Neither group A's nor group B's discussion in the separate-groups forum.
+        $this->assertSame(
+            ['ada>teacher', 'bea>ada', 'cy>ada', 'cy>teacher', 'outsider>ada', 'suspended>ada', 'teacher>bea'],
+            $this->pairs($data->get_replies($scope), $f)
+        );
+    }
+
+    /**
      * Private replies need mod/forum:readprivatereplies, unless the viewer wrote or received them.
      */
     public function test_get_replies_private(): void {
@@ -254,6 +343,70 @@ final class course_data_test extends \advanced_testcase {
         // Everyone sees it once its display period starts.
         $this->mock_clock_with_frozen(self::START + 5 * WEEKSECS);
         $this->assertContains('cy>ada', $replies((int) $f->ta->id)[1]);
+    }
+
+    /**
+     * A timed discussion is hidden from the moment its display period ends, and shown from the moment it starts.
+     */
+    public function test_get_replies_timed_boundaries(): void {
+        global $DB;
+        $f = $this->create_fixture();
+        $now = \core\di::get(\core\clock::class)->time();
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'teacher']);
+        assign_capability('mod/forum:viewhiddentimedposts', CAP_PROHIBIT, $roleid, $f->context->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $forumgen = $this->getDataGenerator()->get_plugin_generator('mod_forum');
+        $timed = function (int $timestart, int $timeend, \stdClass $replier) use ($f, $forumgen): void {
+            $discussion = $forumgen->create_discussion(['course' => $f->course->id, 'forum' => $f->forum->id,
+                'userid' => $f->teacher->id, 'timestart' => $timestart, 'timeend' => $timeend]);
+            $forumgen->create_post(['discussion' => $discussion->id, 'parent' => $discussion->firstpost,
+                'userid' => $replier->id, 'created' => self::START + DAYSECS]);
+        };
+        $timed(0, self::START + WEEKSECS, $f->norole); // Ended weeks ago.
+        $timed(0, $now, $f->suspended);                // Ends now.
+        $timed($now, 0, $f->outsider);                 // Starts now.
+        $timed(0, $now + 1, $f->ta);                   // Ends in a second.
+
+        $data = new course_data($f->course, $f->context, (int) $f->ta->id);
+        $pairs = $this->pairs($data->get_replies($data->get_forum_scope($data->get_visible_forums())), $f);
+        $this->assertNotContains('norole>teacher', $pairs);
+        $this->assertNotContains('suspended>teacher', $pairs);
+        $this->assertContains('outsider>teacher', $pairs);
+        $this->assertContains('ta>teacher', $pairs);
+
+        // Staff who may see hidden timed posts see them all.
+        $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
+        $pairs = $this->pairs($data->get_replies($data->get_forum_scope($data->get_visible_forums())), $f);
+        foreach (['norole>teacher', 'suspended>teacher', 'outsider>teacher', 'ta>teacher'] as $pair) {
+            $this->assertContains($pair, $pairs);
+        }
+    }
+
+    /**
+     * Permission to see hidden timed posts is checked forum by forum.
+     */
+    public function test_get_replies_timed_per_forum(): void {
+        global $DB;
+        $f = $this->create_fixture();
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'teacher']);
+        $separatecontext = context_module::instance($f->separate->cmid);
+        assign_capability('mod/forum:viewhiddentimedposts', CAP_PROHIBIT, $roleid, $separatecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        // A discussion for all participants in the separate-groups forum, not displayed until after the course.
+        $forumgen = $this->getDataGenerator()->get_plugin_generator('mod_forum');
+        $discussion = $forumgen->create_discussion(['course' => $f->course->id, 'forum' => $f->separate->id,
+            'userid' => $f->teacher->id, 'groupid' => -1, 'timestart' => self::START + 5 * WEEKSECS]);
+        $forumgen->create_post(['discussion' => $discussion->id, 'parent' => $discussion->firstpost,
+            'userid' => $f->outsider->id]);
+
+        $data = new course_data($f->course, $f->context, (int) $f->ta->id);
+        $scope = $data->get_forum_scope($data->get_visible_forums());
+        $this->assertSame([(int) $f->forum->id], $scope['hidden']);
+        $pairs = $this->pairs($data->get_replies($scope), $f);
+        $this->assertContains('cy>ada', $pairs);              // Hidden discussion in the forum where it is allowed.
+        $this->assertNotContains('outsider>teacher', $pairs); // Hidden discussion in the forum where it is not.
     }
 
     /**
@@ -321,6 +474,44 @@ final class course_data_test extends \advanced_testcase {
     }
 
     /**
+     * Only current enrolments count, and the student role may come from the category or sit beside a staff role.
+     */
+    public function test_get_students_enrolment_states(): void {
+        global $DB;
+        $f = $this->create_fixture();
+        $gen = $this->getDataGenerator();
+        $studentrole = (int) $DB->get_field('role', 'id', ['shortname' => 'student']);
+        $teacherrole = (int) $DB->get_field('role', 'id', ['shortname' => 'teacher']);
+
+        $expired = $gen->create_and_enrol($f->course, 'student', null, 'manual', 1, self::START - DAYSECS);
+        $notstarted = $gen->create_and_enrol($f->course, 'student', null, 'manual', time() + YEARSECS);
+        $fromcategory = $gen->create_and_enrol($f->course, 'student');
+        role_unassign($studentrole, $fromcategory->id, $f->context->id);
+        role_assign($studentrole, $fromcategory->id, \core\context\coursecat::instance($f->course->category)->id);
+        $dual = $gen->create_and_enrol($f->course, 'student');
+        role_assign($teacherrole, $dual->id, $f->context->id);
+        $notenrolled = $gen->create_user();
+        role_assign($studentrole, $notenrolled->id, $f->context->id);
+
+        // Enrolled with a student role through an enrolment method that is turned off in the course.
+        $self = enrol_get_plugin('self');
+        $instanceid = $self->add_instance($f->course, ['status' => ENROL_INSTANCE_DISABLED]);
+        $this->assertNotEmpty($instanceid);
+        $disabled = $gen->create_user();
+        $self->enrol_user($DB->get_record('enrol', ['id' => $instanceid]), $disabled->id, $studentrole);
+
+        $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
+        $ids = array_map('intval', array_keys($data->get_students(course_data::get_student_role_ids())));
+        sort($ids);
+        $expected = array_map('intval', [$f->ada->id, $f->bea->id, $f->cy->id, $fromcategory->id, $dual->id]);
+        sort($expected);
+        $this->assertSame($expected, $ids);
+        foreach ([$expired, $notstarted, $notenrolled, $disabled] as $user) {
+            $this->assertNotContains((int) $user->id, $ids);
+        }
+    }
+
+    /**
      * Student roles come from the site's graded roles setting.
      */
     public function test_get_student_role_ids(): void {
@@ -350,6 +541,47 @@ final class course_data_test extends \advanced_testcase {
     }
 
     /**
+     * A course without groups has none; names sort naturally, lose their markup, and follow the default grouping.
+     */
+    public function test_get_groups_edge_cases(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $context = context_course::instance($course->id);
+        $teacherid = (int) $gen->create_and_enrol($course, 'editingteacher')->id;
+
+        $data = new course_data($course, $context, $teacherid);
+        $this->assertSame([], $data->get_groups());
+
+        $g10 = $gen->create_group(['courseid' => $course->id, 'name' => 'Group 10']);
+        $g2 = $gen->create_group(['courseid' => $course->id, 'name' => 'Group 2']);
+        $g1 = $gen->create_group(['courseid' => $course->id, 'name' => 'Group 1']);
+        $lab = $gen->create_group(['courseid' => $course->id, 'name' => '<b>Lab</b> &amp; more']);
+        $student = $gen->create_and_enrol($course, 'student');
+        $gen->create_group_member(['groupid' => $g1->id, 'userid' => $student->id]);
+        $gen->create_group_member(['groupid' => $lab->id, 'userid' => $student->id]);
+
+        $groups = (new course_data($course, $context, $teacherid))->get_groups();
+        $this->assertSame(['Group 1', 'Group 2', 'Group 10', 'Lab & more'], array_column($groups, 'name'));
+        $this->assertSame([(int) $g1->id, (int) $g2->id, (int) $g10->id, (int) $lab->id], array_column($groups, 'id'));
+        $this->assertSame([0, 1, 2, -1], array_column($groups, 'slot'));
+
+        // With a default grouping, only its groups are used, and they get the colours.
+        $grouping = $gen->create_grouping(['courseid' => $course->id]);
+        $gen->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $g10->id]);
+        $gen->create_grouping_group(['groupingid' => $grouping->id, 'groupid' => $lab->id]);
+        $DB->set_field('course', 'defaultgroupingid', $grouping->id, ['id' => $course->id]);
+        $data = new course_data(get_course($course->id), $context, $teacherid);
+        $groups = $data->get_groups();
+        $this->assertSame(['Group 10', 'Lab & more'], array_column($groups, 'name'));
+        $this->assertSame([0, 1], array_column($groups, 'slot'));
+
+        // Group 1 is outside the grouping, so the student's first group is Lab.
+        $this->assertSame([(int) $student->id => 1], $data->get_first_group_index($groups));
+    }
+
+    /**
      * Staff are site admins and anyone with a non-student role in the course or above.
      */
     public function test_filter_tutors(): void {
@@ -365,15 +597,59 @@ final class course_data_test extends \advanced_testcase {
     }
 
     /**
-     * Active days are distinct days with participating activity, ignoring "log in as", anonymous and other courses.
+     * Roles elsewhere do not count; without student roles every role does; long lists are split into chunks.
      */
-    public function test_get_active_days(): void {
-        global $DB;
+    public function test_filter_tutors_edge_cases(): void {
         $f = $this->create_fixture();
+        $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
+        $roles = course_data::get_student_role_ids();
+
+        $elsewhere = $this->getDataGenerator()->create_and_enrol($f->othercourse, 'editingteacher');
+        $this->assertSame([], $data->filter_tutors([$elsewhere->id], $roles));
+
+        $expected = [(int) $f->ada->id, (int) $f->teacher->id];
+        sort($expected);
+        $this->assertSame($expected, $data->filter_tutors([$f->ada->id, $f->teacher->id, $f->outsider->id], []));
+
+        // More ids than fit in one query, as strings and with duplicates.
+        $ids = array_merge(range(9000000, 9002500), [(string) $f->ta->id, $f->teacher->id, $f->teacher->id]);
+        $expected = [(int) $f->teacher->id, (int) $f->ta->id];
+        sort($expected);
+        $this->assertSame($expected, $data->filter_tutors($ids, $roles));
+    }
+
+    /**
+     * Enables the standard log and adds course-viewed entries to it.
+     *
+     * @param \stdClass $f The fixture.
+     * @param array $rows Entries as [userid, timecreated, extra fields].
+     */
+    private function add_logs(\stdClass $f, array $rows): void {
+        global $DB;
         set_config('enabled_stores', 'logstore_standard', 'tool_log');
         set_config('buffersize', 0, 'logstore_standard');
         get_log_manager(true);
+        $records = [];
+        foreach ($rows as [$userid, $time, $extra]) {
+            $records[] = array_merge([
+                'eventname' => '\\core\\event\\course_viewed', 'component' => 'core', 'action' => 'viewed',
+                'target' => 'course', 'objecttable' => null, 'objectid' => null, 'crud' => 'r',
+                'edulevel' => \core\event\base::LEVEL_PARTICIPATING, 'contextid' => $f->context->id,
+                'contextlevel' => CONTEXT_COURSE, 'contextinstanceid' => $f->course->id, 'userid' => $userid,
+                'courseid' => $f->course->id, 'relateduserid' => null, 'anonymous' => 0, 'other' => 'N;',
+                'timecreated' => $time, 'origin' => 'cli', 'ip' => '127.0.0.1', 'realuserid' => null,
+            ], $extra);
+        }
+        if ($records) {
+            $DB->insert_records('logstore_standard_log', $records);
+        }
+    }
 
+    /**
+     * Active days are distinct days with participating activity, ignoring "log in as", anonymous and other courses.
+     */
+    public function test_get_active_days(): void {
+        $f = $this->create_fixture();
         $hour = HOURSECS;
         $week = WEEKSECS;
         $rows = [
@@ -389,18 +665,7 @@ final class course_data_test extends \advanced_testcase {
             [$f->ada->id, self::START + 2 * $week + DAYSECS + $hour, []],
             [$f->bea->id, self::START + 3 * $week + $hour, []],
         ];
-        $records = [];
-        foreach ($rows as [$userid, $time, $extra]) {
-            $records[] = array_merge([
-                'eventname' => '\\core\\event\\course_viewed', 'component' => 'core', 'action' => 'viewed',
-                'target' => 'course', 'objecttable' => null, 'objectid' => null, 'crud' => 'r',
-                'edulevel' => \core\event\base::LEVEL_PARTICIPATING, 'contextid' => $f->context->id,
-                'contextlevel' => CONTEXT_COURSE, 'contextinstanceid' => $f->course->id, 'userid' => $userid,
-                'courseid' => $f->course->id, 'relateduserid' => null, 'anonymous' => 0, 'other' => 'N;',
-                'timecreated' => $time, 'origin' => 'cli', 'ip' => '127.0.0.1', 'realuserid' => null,
-            ], $extra);
-        }
-        $DB->insert_records('logstore_standard_log', $records);
+        $this->add_logs($f, $rows);
 
         $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
         $range = week_range::for_course($f->course, self::START + 3 * WEEKSECS + DAYSECS);
@@ -415,6 +680,35 @@ final class course_data_test extends \advanced_testcase {
     }
 
     /**
+     * Weeks and the window are cut exactly at their boundaries, and an empty log is not a missing log.
+     */
+    public function test_get_active_days_boundaries(): void {
+        $f = $this->create_fixture();
+        $this->add_logs($f, []);
+        $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
+        $range = week_range::for_course($f->course, self::START + 3 * WEEKSECS + DAYSECS);
+        $this->assertSame([], $data->get_active_days($range));
+
+        // Just before the course (not counted); the first and last seconds of week 1, on different days;
+        // the first second of week 2; the last second of the course; just after the course (not counted).
+        $this->add_logs($f, [
+            [$f->cy->id, self::START - 1, []],
+            [$f->cy->id, self::START, []],
+            [$f->cy->id, self::START + WEEKSECS - 1, []],
+            [$f->cy->id, self::START + WEEKSECS, []],
+            [$f->cy->id, self::START + 4 * WEEKSECS - 1, []],
+            [$f->cy->id, self::START + 4 * WEEKSECS, []],
+        ]);
+        $days = $data->get_active_days($range);
+        ksort($days[$f->cy->id]);
+        $this->assertSame([0 => 2, 1 => 1, 3 => 1], $days[$f->cy->id]);
+
+        // A window that starts later (as when a long course is capped) leaves out what came before it.
+        $days = $data->get_active_days(new week_range(self::START + WEEKSECS, 2, 1, 2));
+        $this->assertSame([0 => 1], $days[$f->cy->id]);
+    }
+
+    /**
      * Names are formatted as plain text.
      */
     public function test_plain_text(): void {
@@ -422,5 +716,9 @@ final class course_data_test extends \advanced_testcase {
         $context = \core\context\system::instance();
         $this->assertSame('Ada & Bea', course_data::plain_text('<b>Ada &amp; Bea</b>', $context));
         $this->assertSame('5 < 6', course_data::plain_text('5 &lt; 6', $context));
+        $this->assertSame('', course_data::plain_text('', $context));
+        $this->assertSame('Zoë 李', course_data::plain_text('Zoë 李', $context));
+        $this->assertSame("Ada\u{00A0}Bea", course_data::plain_text('Ada&nbsp;Bea', $context));
+        $this->assertSame('alert(1)', course_data::plain_text('<script>alert(1)</script>', $context));
     }
 }

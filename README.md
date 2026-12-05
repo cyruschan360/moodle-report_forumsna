@@ -10,6 +10,24 @@
 
 ![Forum interaction network: the Tutor and students coloured by tutorial group, with flagged students in red](docs/screenshots/forum-network.png)
 
+## Contents
+
+- [What it shows](#what-it-shows)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Setting up](#setting-up)
+- [Using the report](#using-the-report)
+- [Settings](#settings)
+- [How the network is built](#how-the-network-is-built)
+- [Privacy and security](#privacy-and-security)
+- [Performance](#performance)
+- [Accessibility](#accessibility)
+- [Upgrading](#upgrading)
+- [Uninstalling](#uninstalling)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Development](#development)
+
 ## What it shows
 
 - **A live network diagram**, drawn with [Cytoscape.js](https://js.cytoscape.org/):
@@ -45,26 +63,132 @@
 
 ## Requirements
 
-- Moodle 4.5 to 5.3.
-- PHP 8.1 or later, as required by your Moodle version.
-- The standard log, or another internal log store, for the active-day figures. Without one, the report still works and flags students on connections only.
+| | |
+|---|---|
+| **Moodle** | 4.5 to 5.3. Your version is shown at the bottom of *Site administration › Notifications*. |
+| **PHP** | 8.1 or later, as required by your Moodle version. |
+| **Database** | Any database your Moodle version supports. CI tests PostgreSQL and MariaDB. |
+| **Log store** | Optional. The standard log, or another internal log store, gives the active-day figures. Without one, the report still works and flags students on connections only. |
+| **Browser** | Any browser Moodle supports. The diagram needs JavaScript; without it, the report shows the same figures as a table. |
 
 ## Installation
 
-**From the Moodle plugins directory:** go to *Site administration › Plugins › Install plugins* and search for *Forum interaction network*.
+You need to be a site administrator. Choose one of the four ways below to put the code in place, then [finish the installation](#finish-the-installation).
 
-**From a ZIP file:**
-1. Download the ZIP from the [releases page](https://github.com/cyruschan360/moodle-forum-network/releases).
-2. Upload it at *Site administration › Plugins › Install plugins*.
+**Where the plugin goes.** Whichever way you install, the plugin's folder must be named `forumnetwork` and sit in the `report` folder of your Moodle code. Below, `<moodle>` is the folder that holds Moodle's `config.php`.
 
-**With git:**
-1. Clone the repository into the `report/forumnetwork` folder of your Moodle code. On Moodle 5.1 and later, that folder is `public/report/forumnetwork`.
+| Moodle version | Plugin folder |
+|---|---|
+| 4.5 and 5.0 | `<moodle>/report/forumnetwork` |
+| 5.1 and later | `<moodle>/public/report/forumnetwork` |
 
-   ```bash
-   git clone https://github.com/cyruschan360/moodle-forum-network.git report/forumnetwork
-   ```
+### Option A: from the Moodle plugins directory
 
-2. Visit *Site administration › Notifications* to complete the installation.
+Once the plugin is listed in the [Moodle plugins directory](https://moodle.org/plugins/):
+
+1. Go to *Site administration › Plugins › Install plugins*.
+2. Choose to install from the Moodle plugins directory, search for *Forum interaction network*, and select **Install now** for your site.
+
+### Option B: upload a ZIP file
+
+This needs a web server that can write to the `report` folder, and `$CFG->disableupdateautodeploy` must not be set to `true` in `config.php`. Otherwise, use option C or D.
+
+1. Get a ZIP file:
+   - a release ZIP from the [releases page](https://github.com/cyruschan360/moodle-forum-network/releases), once one is published; or
+   - the latest code, from the repository's **Code › Download ZIP** button on GitHub.
+2. Go to *Site administration › Plugins › Install plugins*.
+3. Drop the ZIP file into **ZIP package**.
+4. **For a GitHub "Download ZIP" file only:** select **Show more...** and type `forumnetwork` in **Rename the root directory**. GitHub names the folder inside the ZIP after the repository and branch (`moodle-forum-network-master`), and Moodle needs it to be named after the plugin.
+5. Select **Install plugin from the ZIP file**. Check the validation report, then select **Continue**.
+
+### Option C: with git
+
+Use this if you deploy Moodle with git: updating is then a `git pull`. From the `<moodle>` folder:
+
+- Moodle 4.5 and 5.0:
+
+  ```bash
+  git clone https://github.com/cyruschan360/moodle-forum-network.git report/forumnetwork
+  ```
+
+- Moodle 5.1 and later:
+
+  ```bash
+  git clone https://github.com/cyruschan360/moodle-forum-network.git public/report/forumnetwork
+  ```
+
+If your Moodle code is itself a git checkout, tell it to ignore the plugin, so the plugin's files don't show up as changes to Moodle (use `/public/report/forumnetwork/` on Moodle 5.1 and later):
+
+```bash
+echo '/report/forumnetwork/' >> .git/info/exclude
+```
+
+### Option D: copy the files
+
+1. Download and unzip the code, as in option B.
+2. Rename the unzipped folder to `forumnetwork`.
+3. Copy it to the plugin folder shown in the table above, so that `version.php` ends up at `report/forumnetwork/version.php` (or `public/report/forumnetwork/version.php`).
+4. Make sure the web server's user can read the files.
+
+### Finish the installation
+
+Do one of these:
+
+- **In the browser:** log in as an administrator and go to *Site administration › Notifications*. Moodle lists *Forum interaction network* under the plugins to install. Select **Upgrade Moodle database now**. Moodle then shows the plugin's settings: you can keep the defaults and change them later.
+- **From the command line:** in the `<moodle>` folder (the CLI scripts stay there on every version, including 5.1 and later), run the upgrade as your web server's user. Replace `www-data` with that user. The settings get their default values.
+
+  ```bash
+  sudo -u www-data php admin/cli/upgrade.php --non-interactive
+  ```
+
+### Check the installation
+
+1. Go to *Site administration › Plugins › Plugins overview* and search for `forumnetwork`. *Forum interaction network* should be listed under *Reports*, with release 0.1.0 or later.
+2. Open a course where you are a teacher. **More › Reports** should now list **Forum interaction network**.
+
+## Setting up
+
+The report works straight after installation with sensible defaults. Go through these checks once for the site, then once for each course that uses it.
+
+### For the site
+
+1. **Review the flagging rule** at *Site administration › Plugins › Reports › Forum interaction network*. By default a student is flagged with two peer connections or fewer, or two active days or fewer over the last three weeks. See [Settings](#settings) for every option.
+2. **Check who counts as a student** at *Site administration › Grades › General settings › Graded roles*. The report treats users who hold one of these roles as students; on most sites this is *Student*. If no role is ticked, the report says so and has no students to show.
+3. **Keep a log store enabled** for the active-day figures:
+   - At *Site administration › Plugins › Logging › Manage log stores*, enable the *Standard log*. The *External database log* can't be used: the report reads Moodle's own log table.
+   - At *Site administration › Plugins › Logging › Standard log*, check **Keep logs for**. Logs deleted before a course ends no longer count as active days. Keep them for at least as long as your longest course, or at least for the activity window if you only need the flags.
+4. **Decide who can see the report.** The capability is `report/forumnetwork:view`:
+   - By default, it's given to teachers, non-editing teachers and managers. When the plugin is installed, it copies the permissions of `report/participation:view` (the course participation report), so roles you had already allowed to see that report can see this one too.
+   - To change it for the whole site, go to *Site administration › Users › Permissions › Define roles*, edit the role and search for `forumnetwork`.
+   - To change it for one course, go to the course's *Participants* page and choose **Permissions** from the menu at the top.
+   - The report shows named students' activity, so the capability carries a personal-data risk. Give it only to staff who support students. Whatever their role, viewers only see forum data they could already see in the forums.
+5. **Sites with several web servers:** computed networks are kept in Moodle's application cache, as *Computed forum interaction networks*. Make sure application caches are shared between your servers, as Moodle requires anyway. You can map the cache to a store, such as Redis, at *Site administration › Plugins › Caching › Configuration*.
+
+### For each course
+
+1. **Set the course dates** in the course settings. Week 1 starts on the **Course start date**. The slider ends at the **Course end date**, or today if the course has none. Courses longer than 52 weeks show their latest 52 weeks; earlier replies are counted in the first week shown.
+2. **Add tutorial groups (optional)** under *Participants › Groups*. The first three groups, by name, each get their own colour; the rest share *Other or no group*. To choose which groups are coloured, put them in a grouping and choose it as the **Default grouping** in the course settings.
+3. **Check the group mode.** In *Separate groups* forums, staff without *Access all groups* (by default, non-editing teachers) only see their own groups' discussions. If the course itself uses separate groups, they must belong to a group to open the report.
+4. **Use forums with replies.** The report counts replies in every forum the viewer can see. Opening posts of discussions don't count, so a forum where students only start discussions adds no connections.
+
+### Scripted set-up
+
+Settings can be changed from the command line, from the `<moodle>` folder. The names are listed under [Settings](#settings).
+
+```bash
+sudo -u www-data php admin/cli/cfg.php --component=report_forumnetwork --name=activitywindow --set=4
+```
+
+To fix values so they can't be changed on the settings page, add them to `config.php`:
+
+```php
+$CFG->forced_plugin_settings = [
+    'report_forumnetwork' => [
+        'connectionthreshold' => 2,
+        'showcredit' => 0,
+    ],
+];
+```
 
 ## Using the report
 
@@ -90,23 +214,25 @@ A screen reader announces each person and each week change.
 
 *Site administration › Plugins › Reports › Forum interaction network*
 
-| Setting | Default | What it does |
-|---|---|---|
-| Connection threshold | 2 | Flag students with this many peer connections or fewer. The Tutor counts as one. |
-| Active-day threshold | 2 | Flag students with this many active days or fewer in the activity window. |
-| Activity window | 3 weeks | The weeks, ending at the selected week, over which active days are counted. |
-| Largest network to draw | 300 people | Bigger courses show the table only, so the page stays fast. |
-| Reuse results for | 5 minutes | How long a computed network is cached. |
-| Show credit link | On | A small "by Gigantic Work" credit and methodology link below the report. |
+| Setting | Name | Default | What it does |
+|---|---|---|---|
+| Connection threshold | `connectionthreshold` | 2 | Flag students with this many peer connections or fewer (0 to 10). The Tutor counts as one. |
+| Active-day threshold | `activitythreshold` | 2 | Flag students with this many active days or fewer in the activity window (0 to 20). |
+| Activity window | `activitywindow` | 3 weeks | The weeks, ending at the selected week, over which active days are counted (1 to 8). |
+| Largest network to draw | `maxnodes` | 300 people | Bigger courses show the table only, so the page stays fast. |
+| Reuse results for | `cachettl` | 5 minutes | How long a computed network is cached, in seconds (`300`). `0` turns the cache off. |
+| Show credit link | `showcredit` | On | A small "by Gigantic Work" credit and methodology link below the report. |
+
+Threshold values outside their range, for example set from the command line, are brought back into range.
 
 The capability `report/forumnetwork:view` controls who can see the report. By default, it's teachers, non-editing teachers and managers.
 
 ## How the network is built
 
-- **Students** are users with an active enrolment and one of the site's *graded roles* (usually Student).
+- **Students** are users with an active enrolment and one of the site's *graded roles* (usually Student). Suspended, expired or not-yet-started enrolments, and enrolment methods that are turned off, don't count. Someone with both a student role and a staff role counts as a student.
 - **The Tutor** node merges everyone else who replied and holds a staff role in the course, or is a site administrator.
-- **A connection** is made when one person replies to another person's forum post. Opening posts and replies to yourself don't count.
-- **Active days** are the days on which a student did something in the course that Moodle logs as participation (for example viewing, posting or submitting). Each day counts once, however much happened.
+- **A connection** is made when one person replies to another person's forum post. Opening posts and replies to yourself don't count. Replies to or from people who are neither students nor staff (for example, former students) are left out.
+- **Active days** are the days on which a student did something in the course that Moodle logs as participation (for example viewing, posting or submitting). Each day counts once, however much happened. Actions done through *Log in as* don't count.
 - **Weeks** run from the course start date to its end date, or to today if it has none. The slider covers up to the latest 52 weeks.
 
 The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/) explains the measures and how to act on them.
@@ -141,6 +267,45 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
 - **Keyboard and screen readers.** The diagram can be used from the keyboard, and announces changes through a live region.
 - **Reduced motion.** Animations are turned off when the user's system asks for reduced motion.
 
+## Upgrading
+
+1. Back up your site, as for any plugin upgrade.
+2. Replace the code, the same way you installed it:
+   - **Git:** run `git pull` in the plugin folder.
+   - **ZIP upload:** upload the new ZIP as in [option B](#option-b-upload-a-zip-file). Moodle replaces the existing folder.
+   - **Copied files:** delete the old `forumnetwork` folder first, then copy in the new one, so no old files are left behind.
+3. Go to *Site administration › Notifications*, or run `php admin/cli/upgrade.php --non-interactive`. Moodle purges its caches as part of the upgrade, so no old networks are shown.
+
+## Uninstalling
+
+1. Go to *Site administration › Plugins › Plugins overview*, find *Forum interaction network* and select **Uninstall**, then confirm. From the command line, in the `<moodle>` folder:
+
+   ```bash
+   sudo -u www-data php admin/cli/uninstall_plugins.php --plugins=report_forumnetwork --run
+   ```
+
+2. Delete the plugin folder, if Moodle didn't offer to do it for you.
+
+The plugin has no database tables, so this removes its settings, capability and cache. Past *Forum interaction network viewed* events stay in the logs, like other events.
+
+## Troubleshooting
+
+| What you see | Likely cause | What to do |
+|---|---|---|
+| No *Forum interaction network* under *More › Reports* | The installation isn't finished, or your role lacks `report/forumnetwork:view`. | Visit *Site administration › Notifications*. Check the role's permissions in the course. |
+| "Sorry, but you need to be part of a group to see this page." | The course uses separate groups, you can't access all groups, and you aren't in a group. | Add yourself to a group, or give your role *Access all groups*. |
+| "There are no forums in this course that you can see." | The course has no forums, or they are hidden from you or restricted. | Add a forum, or check its visibility and access restrictions. |
+| "No roles are set as graded roles, so the report cannot tell who the students are." | The *Graded roles* setting is empty. | Tick *Student* at *Site administration › Grades › General settings › Graded roles*. |
+| "There are no active students to show." | Nobody in the course, or the selected group, has an active enrolment and a graded role. | Check *Participants*: enrolments may be suspended, expired, not started yet, or through a disabled enrolment method. Try another group. |
+| "Activity data is not available because no internal log store (such as the standard log) is enabled." | No internal log store is enabled. | Enable the *Standard log*. Until the cached network expires (*Reuse results for*), the notice may still show. |
+| "This network has N people, more than the M the diagram is set to draw." | The course is bigger than *Largest network to draw*. | Raise that setting, or narrow the report with the group or forum selector. |
+| New replies don't appear yet | Results are reused for the time in *Reuse results for*. | Wait, lower the setting, or purge caches at *Site administration › Development › Purge caches*. |
+| Active days are lower than expected | Logs were deleted by *Keep logs for*, the log store was enabled recently, or the activity was done through *Log in as*. | Check the log settings in step 3 of [Setting up](#for-the-site). |
+| The weeks don't match the teaching calendar | The course start or end date is wrong. | Correct them in the course settings. |
+| A member of staff appears as a student | They also hold a student role in the course. | Remove their student role, if it isn't needed. |
+| Someone who replied isn't in the diagram | They aren't a current student or staff: for example, a suspended or unenrolled student. | Nothing: this is expected. |
+| The diagram area stays empty | JavaScript is blocked, or the browser has old JavaScript after an upgrade. | Purge caches, reload the page, and check the browser console. |
+
 ## FAQ
 
 **Why are so many students flagged early in the course?**
@@ -159,21 +324,81 @@ Yes. The report follows the theme's colours, and switches to its own dark-mode p
 
 ## Development
 
-- **Unit tests:**
+### Test environment
 
-  ```bash
-  vendor/bin/phpunit --testsuite report_forumnetwork_testsuite
-  ```
+You need a Moodle 4.5 or later checkout with the plugin installed as above, its Composer dependencies (`composer install` in `<moodle>`), and a database.
 
-- **Behat:**
+1. Add the test settings to `config.php`. The data folders must be empty folders of their own, outside the web root:
 
-  ```bash
-  vendor/bin/behat --config <behat dataroot>/behatrun/behat/behat.yml --tags=@report_forumnetwork
-  ```
+   ```php
+   $CFG->phpunit_prefix = 'phpu_';
+   $CFG->phpunit_dataroot = '/var/www/phpu_moodledata';
+   $CFG->behat_prefix = 'bht_';
+   $CFG->behat_dataroot = '/var/www/bht_moodledata';
+   $CFG->behat_wwwroot = 'http://127.0.0.1:8000';
+   ```
 
-- **JavaScript:** after changing it, rebuild with `npx grunt amd --root=report/forumnetwork` from the Moodle root.
+2. Set up the PHPUnit environment, then run the plugin's tests. Commands run in `<moodle>`; on Moodle 5.1 and later, the `admin/tool` scripts are under `public/`, so the first command is `php public/admin/tool/phpunit/cli/init.php`.
 
-Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/) on Moodle 4.5 to 5.3.
+   ```bash
+   php admin/tool/phpunit/cli/init.php
+   ```
+
+   ```bash
+   vendor/bin/phpunit --testsuite report_forumnetwork_testsuite
+   ```
+
+   To run one file, give its path from `<moodle>` (on Moodle 5.1 and later, it starts with `public/`):
+
+   ```bash
+   vendor/bin/phpunit report/forumnetwork/tests/local/network_builder_test.php
+   ```
+
+   The set-up needs the `en_AU.UTF-8` locale on the server, and `max_input_vars` of at least 5000 in PHP's command-line settings.
+
+3. Set up Behat, serve Moodle's web root at `behat_wwwroot` in a second terminal, and run the plugin's features. On Moodle 5.1 and later, the first command is `php public/admin/tool/behat/cli/init.php` and the web root is `-t public`.
+
+   ```bash
+   php admin/tool/behat/cli/init.php
+   ```
+
+   ```bash
+   php -S 127.0.0.1:8000 -t .
+   ```
+
+   ```bash
+   vendor/bin/behat --config <behat dataroot>/behatrun/behat/behat.yml --tags=@report_forumnetwork
+   ```
+
+   Scenarios tagged `@javascript` need Selenium and Chrome. To run the others without a browser, use `--tags='@report_forumnetwork&&~@javascript'`.
+
+Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/) on Moodle 4.5 to 5.3: PHP lint, the Moodle code and PHPDoc checkers, Mustache and JavaScript lint, PHPUnit and Behat. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+### What the tests cover
+
+| Test | Covers |
+|---|---|
+| `tests/local/network_builder_test.php` | Building the network and its statistics: node order, reply aggregation, flags at their exact thresholds, density rounding, empty and staff-only networks, ids given as strings, JSON round trips. |
+| `tests/local/week_range_test.php` | The week window: missing or inconsistent course dates, week boundaries, and the 52-week cap. |
+| `tests/local/course_data_test.php` | Database queries and permissions: hidden forums, separate and forced group modes, private replies, timed discussions, Q and A forums, enrolment states, graded roles, groupings, and log time boundaries. |
+| `tests/local/report_test.php` | The report and its cache: filters, expiry to the second, sharing between viewers with the same access, cached notices, empty groups, courses without forums, and courses longer than 52 weeks. |
+| `tests/local/thresholds_test.php` | Reading the flagging rule from the settings, with defaults and clamping. |
+| `tests/local/links_test.php` | Credit links and their campaign parameters. |
+| `tests/output/network_report_test.php` | Template data and rendering: names with markup or invalid UTF-8, density format, week labels, legend, and table-only mode. |
+| `tests/event/report_viewed_test.php` | The view event, its URL and its validation. |
+| `tests/lib_test.php` | The navigation link, default permissions, block page types, supported log stores and the cache definition. |
+| `tests/privacy/provider_test.php` | The privacy API. |
+| `tests/behat/report_forumnetwork.feature` | The whole page: figures, navigation, permissions, groups, the forum selector, notices, table-only mode, the credit link and the week slider. |
+
+### JavaScript
+
+The built AMD modules in `amd/build` are committed, so installing needs no build step. After changing `amd/src`, rebuild from `<moodle>` (after `npm install` there):
+
+```bash
+npx grunt amd --root=report/forumnetwork
+```
+
+`amd/src/stats.js` mirrors `network_builder::compute_stats()` in PHP, so the table and the diagram always agree. Change both together.
 
 ## Credits
 

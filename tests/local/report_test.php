@@ -149,6 +149,97 @@ final class report_test extends \advanced_testcase {
         $report = new report($f->course, $f->context, (int) $f->teacher->id, 0, (int) $f->other->cmid);
         $this->assertSame((int) $f->other->cmid, $report->get_forum_cmid());
         $this->assertSame([], $this->edges($report->get_network()));
+
+        // A real forum in another course, or a negative id, is ignored too.
+        $othercourse = $this->getDataGenerator()->create_course();
+        $elsewhere = $this->getDataGenerator()->create_module('forum', ['course' => $othercourse->id]);
+        foreach ([(int) $elsewhere->cmid, -1] as $forumcmid) {
+            $report = new report($f->course, $f->context, (int) $f->teacher->id, 0, $forumcmid);
+            $this->assertSame(0, $report->get_forum_cmid());
+        }
+    }
+
+    /**
+     * A group with no students gives a network without students, not an error.
+     */
+    public function test_empty_group(): void {
+        $f = $this->create_fixture();
+        $empty = $this->getDataGenerator()->create_group(['courseid' => $f->course->id, 'name' => 'Nobody here']);
+        $network = (new report($f->course, $f->context, (int) $f->teacher->id, (int) $empty->id, 0))->get_network();
+        $this->assertSame(['Tutor'], array_column($network['nodes'], 'name'));
+        $this->assertSame([], $network['replies']);
+    }
+
+    /**
+     * A course without forums still lists its students, all unconnected.
+     */
+    public function test_no_forums(): void {
+        $f = $this->create_fixture();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['startdate' => self::START, 'enddate' => self::START + 4 * WEEKSECS]);
+        $context = context_course::instance($course->id);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher');
+        $gen->create_and_enrol($course, 'student', ['firstname' => 'Solo', 'lastname' => 'Student']);
+
+        $report = new report($course, $context, (int) $teacher->id, 0, 0);
+        $this->assertSame([], $report->get_forum_options());
+        $network = $report->get_network();
+        $this->assertSame(['Solo Student'], array_column($network['nodes'], 'name'));
+        $stats = network_builder::compute_stats($network, 4);
+        $this->assertSame(0, $stats['connections']);
+        $this->assertSame(1, $stats['flagged']);
+    }
+
+    /**
+     * Posters who are neither current students nor staff are left out; someone with both roles is a student.
+     */
+    public function test_posters_outside_the_network(): void {
+        global $DB;
+        $f = $this->create_fixture();
+        $gen = $this->getDataGenerator();
+        $forumgen = $gen->get_plugin_generator('mod_forum');
+        $suename = ['firstname' => 'Sue', 'lastname' => 'Spended'];
+        $suspended = $gen->create_and_enrol($f->course, 'student', $suename, 'manual', 0, 0, ENROL_USER_SUSPENDED);
+        $outsider = $gen->create_user(['firstname' => 'Otto', 'lastname' => 'Outsider']);
+        $dual = $gen->create_and_enrol($f->course, 'student', ['firstname' => 'Dana', 'lastname' => 'Dual']);
+        role_assign($DB->get_field('role', 'id', ['shortname' => 'teacher']), $dual->id, $f->context->id);
+        foreach ([$suspended, $outsider, $dual] as $user) {
+            $forumgen->create_post(['discussion' => $f->discussion->id, 'parent' => $f->adapost->id,
+                'userid' => $user->id, 'created' => self::START + DAYSECS]);
+        }
+
+        $network = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $names = array_column($network['nodes'], 'name');
+        $this->assertNotContains('Sue Spended', $names);
+        $this->assertNotContains('Otto Outsider', $names);
+        $this->assertContains('Dana Dual', $names);
+        $this->assertSame(1, $network['nodes'][0]['people']);
+        $this->assertSame(['Ada Adams-Bea Brown', 'Ada Adams-Dana Dual', 'Ada Adams-Tutor'], $this->edges($network));
+    }
+
+    /**
+     * In a course longer than the slider, replies from before its first week are counted in that week.
+     */
+    public function test_long_course(): void {
+        $f = $this->create_fixture();
+        $gen = $this->getDataGenerator();
+        $now = $this->clock->time();
+        $start = $now - 60 * WEEKSECS - DAYSECS;
+        $course = $gen->create_course(['startdate' => $start, 'enddate' => 0]);
+        $context = context_course::instance($course->id);
+        $teacher = $gen->create_and_enrol($course, 'editingteacher');
+        $ada = $gen->create_and_enrol($course, 'student', ['firstname' => 'Ada', 'lastname' => 'Adams']);
+        $forumgen = $gen->get_plugin_generator('mod_forum');
+        $forum = $gen->create_module('forum', ['course' => $course->id]);
+        $discussion = $forumgen->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $teacher->id]);
+        $forumgen->create_post(['discussion' => $discussion->id, 'parent' => $discussion->firstpost, 'userid' => $ada->id,
+            'created' => $start + 3 * WEEKSECS]);
+
+        $network = (new report($course, $context, (int) $teacher->id, 0, 0))->get_network();
+        $this->assertSame(52, $network['weeks']['count']);
+        $this->assertSame(9, $network['weeks']['offset']);
+        $this->assertSame(52, $network['weeks']['current']);
+        $this->assertSame([[1, 0, 0, 1]], $network['replies']);
     }
 
     /**
@@ -170,6 +261,80 @@ final class report_test extends \advanced_testcase {
         $this->clock->bump(301);
         $fresh = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
         $this->assertContains('Ada Adams-Cy Clark', $this->edges($fresh));
+    }
+
+    /**
+     * An entry is fresh for exactly the cache time: one second less is cached, the full time is rebuilt.
+     */
+    public function test_cache_expiry_boundary(): void {
+        $f = $this->create_fixture();
+        set_config('cachettl', 300, 'report_forumnetwork');
+        $network = fn(): array => (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $network();
+        $this->add_reply($f);
+
+        $this->clock->bump(299);
+        $this->assertNotContains('Ada Adams-Cy Clark', $this->edges($network()));
+        $this->clock->bump(1);
+        $this->assertContains('Ada Adams-Cy Clark', $this->edges($network()));
+    }
+
+    /**
+     * Viewers with the same access share an entry; another forum or group is a different entry.
+     */
+    public function test_cache_shared_by_equal_viewers(): void {
+        $f = $this->create_fixture();
+        set_config('cachettl', 300, 'report_forumnetwork');
+        $teacher2 = $this->getDataGenerator()->create_and_enrol($f->course, 'editingteacher');
+        (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $this->add_reply($f);
+
+        $shared = (new report($f->course, $f->context, (int) $teacher2->id, 0, 0))->get_network();
+        $this->assertNotContains('Ada Adams-Cy Clark', $this->edges($shared));
+
+        $forum = (new report($f->course, $f->context, (int) $teacher2->id, 0, (int) $f->forum->cmid))->get_network();
+        $this->assertContains('Ada Adams-Cy Clark', $this->edges($forum));
+    }
+
+    /**
+     * Notices are cached with the network they describe, so the two always agree.
+     */
+    public function test_cache_keeps_notices(): void {
+        $f = $this->create_fixture();
+        set_config('cachettl', 300, 'report_forumnetwork');
+        set_config('enabled_stores', '', 'tool_log');
+        get_log_manager(true);
+        $report = new report($f->course, $f->context, (int) $f->teacher->id, 0, 0);
+        $this->assertFalse($report->get_network()['activity']);
+        $this->assertSame(['nologstore'], $report->get_notices());
+
+        set_config('enabled_stores', 'logstore_standard', 'tool_log');
+        get_log_manager(true);
+        $report = new report($f->course, $f->context, (int) $f->teacher->id, 0, 0);
+        $this->assertFalse($report->get_network()['activity']);
+        $this->assertSame(['nologstore'], $report->get_notices());
+
+        $this->clock->bump(300);
+        $report = new report($f->course, $f->context, (int) $f->teacher->id, 0, 0);
+        $this->assertTrue($report->get_network()['activity']);
+        $this->assertSame([], $report->get_notices());
+    }
+
+    /**
+     * The starting week follows the clock even when the rest of the network comes from the cache.
+     */
+    public function test_cache_current_week(): void {
+        $f = $this->create_fixture();
+        set_config('cachettl', 3600, 'report_forumnetwork');
+        $this->clock->set_to(self::START + 2 * WEEKSECS - MINSECS);
+        $first = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $this->assertSame(2, $first['weeks']['current']);
+        $this->add_reply($f);
+
+        $this->clock->bump(2 * MINSECS);
+        $second = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $this->assertSame(3, $second['weeks']['current']);
+        $this->assertSame($first['replies'], $second['replies']);
     }
 
     /**
