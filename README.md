@@ -4,7 +4,7 @@
 
 [![Moodle 4.5–5.3](https://img.shields.io/badge/Moodle-4.5%E2%80%935.3-f98012)](https://moodle.org/)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%2B-blue)](LICENSE)
-[![CI](https://github.com/cyruschan360/moodle-report_forumsna/actions/workflows/ci.yml/badge.svg)](https://github.com/cyruschan360/moodle-report_forumsna/actions/workflows/ci.yml)
+[![CI](https://github.com/giganticwork/moodle-report_forumsna/actions/workflows/ci.yml/badge.svg)](https://github.com/giganticwork/moodle-report_forumsna/actions/workflows/ci.yml)
 
 > Maintained by Gigantic Work. For institutional deployment, custom report exports, feature sponsorship, or SLA support for Forum SNA, see [https://gigantic.work/plugins/forum-sna/](https://gigantic.work/plugins/forum-sna/).
 
@@ -101,7 +101,7 @@ Once the plugin is listed in the [Moodle plugins directory](https://moodle.org/p
 This needs a web server that can write to the `report` folder, and `$CFG->disableupdateautodeploy` must not be set to `true` in `config.php`. Otherwise, use option C or D.
 
 1. Get a ZIP file:
-   - a release ZIP from the [releases page](https://github.com/cyruschan360/moodle-report_forumsna/releases), once one is published; or
+   - a release ZIP from the [releases page](https://github.com/giganticwork/moodle-report_forumsna/releases), once one is published; or
    - the latest code, from the repository's **Code › Download ZIP** button on GitHub.
 2. Go to *Site administration › Plugins › Install plugins*.
 3. Drop the ZIP file into **ZIP package**.
@@ -115,13 +115,13 @@ Use this if you deploy Moodle with git: updating is then a `git pull`. From the 
 - Moodle 4.5 and 5.0:
 
   ```bash
-  git clone https://github.com/cyruschan360/moodle-report_forumsna.git report/forumsna
+  git clone https://github.com/giganticwork/moodle-report_forumsna.git report/forumsna
   ```
 
 - Moodle 5.1 and later:
 
   ```bash
-  git clone https://github.com/cyruschan360/moodle-report_forumsna.git public/report/forumsna
+  git clone https://github.com/giganticwork/moodle-report_forumsna.git public/report/forumsna
   ```
 
 If your Moodle code is itself a git checkout, tell it to ignore the plugin, so the plugin's files don't show up as changes to Moodle (use `/public/report/forumsna/` on Moodle 5.1 and later):
@@ -343,7 +343,7 @@ Yes. The report follows the theme's colours, and switches to its own dark-mode p
 
 ## Roadmap
 
-Plans, not promises. Dates depend on feedback and on [sponsorship](#institutional-support--custom-extensions). Suggestions are welcome in the [issue tracker](https://github.com/cyruschan360/moodle-report_forumsna/issues).
+Plans, not promises. Dates depend on feedback and on [sponsorship](#institutional-support--custom-extensions). Suggestions are welcome in the [issue tracker](https://github.com/giganticwork/moodle-report_forumsna/issues).
 
 **Now: 0.2**
 - First release in the Moodle plugins directory, with release ZIPs on GitHub.
@@ -447,7 +447,7 @@ Maintained by Gigantic Work. For institutional deployment, custom report exports
 - **Feature sponsorship:** fund an item on the [roadmap](#roadmap), or one of your own. Sponsored features are released to everyone under the GPL.
 - **SLA support:** agreed response times for upgrades and issues.
 
-**Funding.** The **Sponsor** button at the top of this repository links to the same page. Bug reports and questions are free, in the [issue tracker](https://github.com/cyruschan360/moodle-report_forumsna/issues).
+**Funding.** The **Sponsor** button at the top of this repository links to the same page. Bug reports and questions are free, in the [issue tracker](https://github.com/giganticwork/moodle-report_forumsna/issues).
 
 ## Credits
 

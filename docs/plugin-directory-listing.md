@@ -12,8 +12,8 @@ Text, links and screenshots to paste into the plugin's page on [moodle.org/plugi
 | Short description | See [below](#short-description) |
 | Documentation URL | https://gigantic.work/plugins/forum-sna/ |
 | Website URL (if the form has one) | https://gigantic.work/plugins/forum-sna/ |
-| Source control URL | https://github.com/cyruschan360/moodle-report_forumsna |
-| Bug tracker URL | https://github.com/cyruschan360/moodle-report_forumsna/issues |
+| Source control URL | https://github.com/giganticwork/moodle-report_forumsna |
+| Bug tracker URL | https://github.com/giganticwork/moodle-report_forumsna/issues |
 | Discussion URL | Optional: a thread in the moodle.org *General plugins* forum |
 | Licence | GNU GPL v3 or later |
 | Maintainer | Gigantic Work |
@@ -80,7 +80,7 @@ Site administrators set the three numbers. Active days come from an internal log
 
 - Plugin page and documentation: <https://gigantic.work/plugins/forum-sna/>
 - How to read the network: the [forum network methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/)
-- Source code, installation guide and issue tracker: [GitHub](https://github.com/cyruschan360/moodle-report_forumsna)
+- Source code, installation guide and issue tracker: [GitHub](https://github.com/giganticwork/moodle-report_forumsna)
 
 Maintained by Gigantic Work. For institutional deployment, custom report exports, feature sponsorship, or SLA support for Forum SNA, see https://gigantic.work/plugins/forum-sna/.
 

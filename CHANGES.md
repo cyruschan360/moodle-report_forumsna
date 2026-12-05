@@ -8,7 +8,7 @@
   - Moodle treats it as a new plugin: settings and role overrides are not carried over. See *Upgrading › From 0.1.0* in the README.
   - The capability is now `report/forumsna:view`, and the report is at `/report/forumsna/index.php`.
   - The view event is now called *Forum SNA report viewed*.
-- The GitHub repository is now `cyruschan360/moodle-report_forumsna`, following the plugins directory's naming.
+- The GitHub repository is now `giganticwork/moodle-report_forumsna`, following the plugins directory's naming.
 
 ### Features
 
