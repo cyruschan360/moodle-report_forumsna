@@ -259,7 +259,7 @@ final class category_report_test extends \advanced_testcase {
         $records = array_column($report->course_records(), null, 'course');
         $this->assertSame(array_keys(category_report::course_columns()), array_keys($records['One']));
         $this->assertSame(['course' => 'One', 'week' => 3, 'students' => 3, 'connections' => 2, 'density' => 33.3,
-            'flagged' => 1, 'share' => 33, 'note' => ''], $records['One']);
+            'flagged' => 1, 'share' => 33.3, 'note' => ''], $records['One']);
         $this->assertSame(get_string('categorystatusnoforums', 'report_forumsna'), $records['No forums']['note']);
         $this->assertSame('', $records['No forums']['students']);
 

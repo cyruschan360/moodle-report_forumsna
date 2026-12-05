@@ -76,12 +76,12 @@ final class course_summary_test extends \advanced_testcase {
         // Cy and Dee have no connections at week 3; by week 4 Cy has replied to the Tutor.
         $this->assertSame([13, 14], array_column($summary->get_flagged(), 'id'));
         $this->assertSame(2, $summary->get_flagged_count());
-        $this->assertSame(50, $summary->get_flagged_share());
+        $this->assertSame(50.0, $summary->get_flagged_share());
 
         $summary = course_summary::from_network($this->network(), 4);
         $this->assertSame(9, $summary->get_week());
         $this->assertSame([14], array_column($summary->get_flagged(), 'id'));
-        $this->assertSame(25, $summary->get_flagged_share());
+        $this->assertSame(25.0, $summary->get_flagged_share());
 
         // Weeks outside the window are clamped to it.
         $this->assertSame(6, course_summary::from_network($this->network(), 0)->get_week());
@@ -112,24 +112,26 @@ final class course_summary_test extends \advanced_testcase {
      */
     public static function share_provider(): array {
         return [
-            'nobody' => [0, 0, 0],
-            'a third rounds down' => [3, 1, 33],
-            'two thirds round up' => [3, 2, 67],
-            'a half rounds up' => [8, 1, 13],
-            'everyone' => [5, 5, 100],
+            'nobody' => [0, 0, 0.0],
+            'a third rounds down' => [3, 1, 33.3],
+            'two thirds round up' => [3, 2, 66.7],
+            'below 10 keeps its decimal' => [12, 1, 8.3],
+            'a half rounds up' => [16, 1, 6.3],
+            'an exact half stays' => [8, 1, 12.5],
+            'everyone' => [5, 5, 100.0],
         ];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('share_provider')]
     /**
-     * The share flagged is a whole percentage, rounded half up.
+     * The share flagged is a percentage rounded half up to one decimal place.
      *
      * @dataProvider share_provider
      * @param int $students Number of students.
      * @param int $silent How many of them never reply.
-     * @param int $expected The share flagged.
+     * @param float $expected The share flagged.
      */
-    public function test_flagged_share(int $students, int $silent, int $expected): void {
+    public function test_flagged_share(int $students, int $silent, float $expected): void {
         $this->resetAfterTest();
         $list = [];
         $replies = [];

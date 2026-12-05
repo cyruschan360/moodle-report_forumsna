@@ -159,12 +159,15 @@ final class course_summary {
     }
 
     /**
-     * Returns the share of students flagged, in whole percent, rounded half up.
+     * Returns the share of students flagged, in percent, rounded half up to one decimal place as the density is.
      *
-     * @return int
+     * @return float
      */
-    public function get_flagged_share(): int {
-        return $this->students ? intdiv(200 * count($this->flagged) + $this->students, 2 * $this->students) : 0;
+    public function get_flagged_share(): float {
+        if (!$this->students) {
+            return 0.0;
+        }
+        return (float) (intdiv(2000 * count($this->flagged) + $this->students, 2 * $this->students) / 10);
     }
 
     /**
