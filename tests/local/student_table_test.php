@@ -38,9 +38,10 @@ final class student_table_test extends \advanced_testcase {
      *
      * @param array|null $activity Active days per user, or null for no log data.
      * @param string $adaname Ada's name.
+     * @param array|null $visits Course visits per user, as {@see course_data::get_visits()} returns them.
      * @return array
      */
-    private function network(?array $activity = null, string $adaname = 'Ada'): array {
+    private function network(?array $activity = null, string $adaname = 'Ada', ?array $visits = null): array {
         return network_builder::build(
             [
                 ['id' => 1, 'name' => $adaname, 'group' => 0],
@@ -57,24 +58,38 @@ final class student_table_test extends \advanced_testcase {
             $activity,
             [['name' => 'Tutorial A', 'slot' => 0]],
             new week_range(self::START, 4, 2, 4),
-            new thresholds(1, 2, 3)
+            new thresholds(1, 2, 3),
+            $visits
         );
     }
 
     /**
-     * Columns follow the page's table: bridging when computed, active days when there is log data.
+     * Columns follow the page's table, with bridging when computed; log data adds active days,
+     * last access (unless hidden from the viewer), course visits and time in the course.
      */
     public function test_columns(): void {
         $base = ['name', 'groupname', 'sent', 'received', 'degree'];
         $this->assertSame(array_merge($base, ['status']), array_keys(student_table::columns($this->network(), false)));
+        $logcolumns = ['recent', 'total', 'lastaccess', 'visitsrecent', 'visits', 'minutesrecent', 'minutes'];
         $this->assertSame(
-            array_merge($base, ['bridging', 'recent', 'total', 'status']),
+            array_merge($base, ['bridging'], $logcolumns, ['status']),
             array_keys(student_table::columns($this->network([1 => [1, 1, 1, 1]]), true))
         );
         $columns = student_table::columns($this->network([]), true);
         $this->assertSame(get_string('student', 'report_forumsna'), $columns['name']);
         $this->assertSame(get_string('bridgingpercent', 'report_forumsna'), $columns['bridging']);
         $this->assertSame(get_string('activedaysrecent', 'report_forumsna', 3), $columns['recent']);
+        $this->assertSame(get_string('lastaccesscourse', 'report_forumsna'), $columns['lastaccess']);
+        $this->assertSame(get_string('visitsrecent', 'report_forumsna', 3), $columns['visitsrecent']);
+        $this->assertSame(get_string('visitstotal', 'report_forumsna'), $columns['visits']);
+        $this->assertSame(get_string('minutesrecent', 'report_forumsna', 3), $columns['minutesrecent']);
+        $this->assertSame(get_string('minutestotal', 'report_forumsna'), $columns['minutes']);
+
+        // Viewers who may not see last access times get no column for them.
+        $network = $this->network([]);
+        $network['showlastaccess'] = false;
+        $this->assertArrayNotHasKey('lastaccess', student_table::columns($network, true));
+        $this->assertArrayHasKey('visits', student_table::columns($network, true));
     }
 
     /**
@@ -133,22 +148,91 @@ final class student_table_test extends \advanced_testcase {
         $network = $this->network([1 => [3, 0, 0, 0], 2 => [1, 1, 1, 1]]);
         $records = student_table::records($network, 3, true);
         $checkin = get_string('checkin', 'report_forumsna');
+        $novisits = ['lastaccess' => '', 'visitsrecent' => 0, 'visits' => 0, 'minutesrecent' => 0, 'minutes' => 0];
         $this->assertSame([
             ['name' => 'Ada', 'groupname' => 'Tutorial A', 'sent' => 1, 'received' => 1, 'degree' => 2, 'bridging' => 100.0,
-                'recent' => 3, 'total' => 3, 'status' => ''],
+                'recent' => 3, 'total' => 3] + $novisits + ['status' => ''],
             ['name' => 'Bea', 'groupname' => 'Tutorial A', 'sent' => 1, 'received' => 1, 'degree' => 2, 'bridging' => 0.0,
-                'recent' => 3, 'total' => 3, 'status' => ''],
+                'recent' => 3, 'total' => 3] + $novisits + ['status' => ''],
             ['name' => 'Cy', 'groupname' => get_string('nogroup', 'report_forumsna'), 'sent' => 1, 'received' => 0,
-                'degree' => 1, 'bridging' => 0.0, 'recent' => 0, 'total' => 0, 'status' => $checkin],
+                'degree' => 1, 'bridging' => 0.0, 'recent' => 0, 'total' => 0] + $novisits + ['status' => $checkin],
         ], $records);
 
         // At week 1, Bea has not replied to the Tutor yet; without bridging, the column is left out.
         $records = student_table::records($network, 1, false);
         $this->assertSame(
-            ['name', 'groupname', 'sent', 'received', 'degree', 'recent', 'total', 'status'],
+            ['name', 'groupname', 'sent', 'received', 'degree', 'recent', 'total', 'lastaccess', 'visitsrecent', 'visits',
+                'minutesrecent', 'minutes', 'status'],
             array_keys($records[0])
         );
         $this->assertSame(1, $records[1]['degree']);
+    }
+
+    /**
+     * Records carry last access as a sortable date in the viewer's time zone, visits, and time in
+     * whole minutes, half a minute rounded up, for the chosen week and the activity window before it.
+     */
+    public function test_records_visits(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Australia/Perth');
+        // Ada: a visit in week 1 (29 seconds), two in week 2 (30 seconds) and one in week 4 (90 seconds).
+        // Week 2 ends at 05:07 UTC on 8 January 2025, 13:07 in Perth.
+        $lastweek2 = self::START + WEEKSECS + 5 * HOURSECS + 7 * MINSECS;
+        $visits = [1 => [
+            'visits' => [0 => 1, 1 => 2, 3 => 1],
+            'seconds' => [0 => 29, 1 => 30, 3 => 90],
+            'last' => [0 => self::START + HOURSECS, 1 => $lastweek2, 3 => self::START + 3 * WEEKSECS + HOURSECS],
+        ]];
+        $network = $this->network([1 => [1, 1, 0, 1]], 'Ada', $visits);
+
+        $ada = student_table::records($network, 2, false)[0];
+        $this->assertSame('2025-01-08 13:07', $ada['lastaccess']);
+        $this->assertSame(3, $ada['visits']);
+        $this->assertSame(3, $ada['visitsrecent']);
+        $this->assertSame(1, $ada['minutes']);
+        $this->assertSame(1, $ada['minutesrecent']);
+
+        // At week 4, the window of three weeks leaves out week 1.
+        $ada = student_table::records($network, 4, false)[0];
+        $this->assertSame('2025-01-22 09:00', $ada['lastaccess']);
+        $this->assertSame(4, $ada['visits']);
+        $this->assertSame(3, $ada['visitsrecent']);
+        $this->assertSame(2, $ada['minutes']);
+        $this->assertSame(2, $ada['minutesrecent']);
+
+        // Bea never accessed the course.
+        $bea = student_table::records($network, 4, false)[1];
+        $this->assertSame(['', 0, 0, 0, 0], [$bea['lastaccess'], $bea['visits'], $bea['visitsrecent'], $bea['minutes'],
+            $bea['minutesrecent']]);
+    }
+
+    /**
+     * Data provider for {@see test_minutes}.
+     *
+     * @return array
+     */
+    public static function minutes_provider(): array {
+        return [
+            'none' => [0, 0],
+            'under half a minute' => [29, 0],
+            'half a minute rounds up' => [30, 1],
+            'just under one and a half' => [89, 1],
+            'one and a half' => [90, 2],
+            'an hour' => [3600, 60],
+            'a negative value is none' => [-10, 0],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('minutes_provider')]
+    /**
+     * Seconds are rounded to the nearest minute, half a minute up.
+     *
+     * @dataProvider minutes_provider
+     * @param int $seconds Seconds.
+     * @param int $expected Minutes.
+     */
+    public function test_minutes(int $seconds, int $expected): void {
+        $this->assertSame($expected, student_table::minutes($seconds));
     }
 
     /**

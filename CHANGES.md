@@ -1,5 +1,40 @@
 # Changes
 
+## 1.1.0 (2026-12-06)
+
+### Features
+
+- **Course access in the detail card.** For each student, the card now shows their **last access to the course**, their **course visits** (up to the week shown, and over the activity window) and their **time in the course**, all following the week slider. Hovering over a figure's name explains how it is worked out. Time in the course and last access (in the short date format of your language) sit on a line of their own under their label, so the card's other labels keep their room.
+- **The same figures in downloads:** last access (`YYYY-MM-DD HH:MM`, in the viewer's time zone), course visits and time in the course in minutes, over the activity window and in total.
+- Visits and time are estimated from the course log, like active days: a pause of more than 30 minutes between two actions ends a visit, and time adds up the pauses within visits. New setting **A visit ends after** (`visitgap`).
+- Last access follows Moodle's hidden user fields: when *Last access* is hidden, only people with `moodle/course:viewhiddenuserfields` see it, as on the Participants page.
+
+### Fixes
+
+- Week labels (the dates on the slider) are now always in the viewer's own time zone. They were cached with the network, so a viewer could see the dates of whoever built the cached copy, a day out across time zones.
+- The documentation of `compute_stats()` and `computeStats()` said the selected week was not included. It is, as the page says ("up to week N"); only the comment was wrong.
+
+### Accuracy check
+
+- The statistics were checked against an independent reference on 1,500 random networks (14,239 network-weeks): replies posted and received, connections and their directions, peers connected, density, flags, active days, visits, time, last access, the share flagged and bridging, the last computed exactly by enumerating every shortest path rather than with the plugin's Brandes algorithm. PHP and JavaScript agreed to the last bit, and both matched the reference everywhere.
+- The README now states the method's limits under *How the network is built*: the Tutor counts in peers connected and density, days and weeks are 24-hour and 7-day blocks from the start of the window, and replies outside the window count in its first or last week while activity outside it does not.
+
+### Upgrading
+
+- From 1.0.0, the upgrade adds the new setting. Cached networks are rebuilt, because their format changed (version 3).
+
+### Documentation
+
+- The screenshots of the report are retaken from the same demo course, so that the detail card shows the new figures. The category overview and the weekly summary keep their screenshots: their figures are unchanged.
+- The README, and the text and release notes for the Moodle plugins directory, describe the new figures.
+
+### Development
+
+- The network's JSON contract is version 3: student nodes carry per-week `visits`, `seconds` and `last` series, and the network carries `showlastaccess` and `visitgap`. `computeStats()` in `amd/src/stats.js` mirrors the new per-node figures.
+- The `report_forumsna/detail` template's rows take an optional `help` (shown as a tooltip on the label) and `wide` (the value goes on a line of its own).
+- `course_data::get_visits()` aggregates visits in the database with `LAG()`, which every database Moodle 4.5 and later supports.
+- New PHPUnit tests for visits split at the gap, week attribution, the download columns and rounding, the cache key, hidden last access and week labels per time zone.
+
 ## 1.0.0 (2026-12-05)
 
 First stable release, for Moodle 4.5 to 5.3. It delivers the whole roadmap: the 1.0 items and those that were under consideration.

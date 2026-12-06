@@ -435,6 +435,109 @@ final class report_test extends \advanced_testcase {
     }
 
     /**
+     * Adds course-viewed entries to the standard log.
+     *
+     * @param \stdClass $f The fixture.
+     * @param array $rows Entries as [userid, timecreated].
+     */
+    private function add_logs(\stdClass $f, array $rows): void {
+        global $DB;
+        foreach ($rows as [$userid, $time]) {
+            $DB->insert_record('logstore_standard_log', [
+                'eventname' => '\\core\\event\\course_viewed', 'component' => 'core', 'action' => 'viewed',
+                'target' => 'course', 'crud' => 'r', 'edulevel' => \core\event\base::LEVEL_PARTICIPATING,
+                'contextid' => $f->context->id, 'contextlevel' => CONTEXT_COURSE, 'contextinstanceid' => $f->course->id,
+                'userid' => $userid, 'courseid' => $f->course->id, 'anonymous' => 0, 'other' => 'N;',
+                'timecreated' => $time, 'origin' => 'cli', 'ip' => '127.0.0.1',
+            ]);
+        }
+    }
+
+    /**
+     * The network carries each student's visits, time and last access, with the visit gap of the settings,
+     * which is part of the cache key.
+     */
+    public function test_visits(): void {
+        $f = $this->create_fixture();
+        set_config('cachettl', 300, 'report_forumsna');
+        // Ada: two actions ten minutes apart, on the second day.
+        $this->add_logs($f, [[$f->ada->id, self::START + DAYSECS], [$f->ada->id, self::START + DAYSECS + 10 * MINSECS]]);
+
+        $network = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $this->assertSame('Ada Adams', $network['nodes'][2]['name']);
+        $this->assertSame(30 * MINSECS, $network['visitgap']);
+        $this->assertTrue($network['showlastaccess']);
+        $this->assertSame([1, 0, 0, 0], $network['nodes'][2]['visits']);
+        $this->assertSame([10 * MINSECS, 0, 0, 0], $network['nodes'][2]['seconds']);
+        $this->assertSame([self::START + DAYSECS + 10 * MINSECS, 0, 0, 0], $network['nodes'][2]['last']);
+        $this->assertSame([0, 0, 0, 0], $network['nodes'][1]['visits']);
+
+        // A shorter gap splits the visit in two, at once: it is not served from the cache.
+        set_config('visitgap', 5 * MINSECS, 'report_forumsna');
+        $network = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $this->assertSame(5 * MINSECS, $network['visitgap']);
+        $this->assertSame([2, 0, 0, 0], $network['nodes'][2]['visits']);
+        $this->assertSame([0, 0, 0, 0], $network['nodes'][2]['seconds']);
+    }
+
+    /**
+     * Last access times follow the site's hidden user fields: when last access is hidden, only people
+     * with moodle/course:viewhiddenuserfields get them, even from a shared cache entry.
+     */
+    public function test_last_access_hidden(): void {
+        global $CFG, $DB;
+        $f = $this->create_fixture();
+        set_config('cachettl', 300, 'report_forumsna');
+        $this->add_logs($f, [[$f->ada->id, self::START + DAYSECS]]);
+        $CFG->hiddenuserfields = 'lastaccess';
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'teacher']);
+        assign_capability('moodle/course:viewhiddenuserfields', CAP_PROHIBIT, $roleid, $f->context->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $this->assertTrue(report::can_view_last_access($f->context, (int) $f->teacher->id));
+        $this->assertFalse(report::can_view_last_access($f->context, (int) $f->ta->id));
+
+        $teacher = (new report($f->course, $f->context, (int) $f->teacher->id, 0, 0))->get_network();
+        $this->assertTrue($teacher['showlastaccess']);
+        $this->assertSame([self::START + DAYSECS, 0, 0, 0], $teacher['nodes'][2]['last']);
+
+        $assistant = (new report($f->course, $f->context, (int) $f->ta->id, 0, 0))->get_network();
+        $this->assertFalse($assistant['showlastaccess']);
+        foreach ($assistant['nodes'] as $node) {
+            $this->assertArrayNotHasKey('last', $node);
+        }
+        // Visits and time are not hidden user fields.
+        $this->assertSame([1, 0, 0, 0], $assistant['nodes'][2]['visits']);
+
+        $CFG->hiddenuserfields = 'city, lastaccess';
+        $this->assertFalse(report::can_view_last_access($f->context, (int) $f->ta->id));
+        $CFG->hiddenuserfields = 'city,firstaccess';
+        $this->assertTrue(report::can_view_last_access($f->context, (int) $f->ta->id));
+    }
+
+    /**
+     * Week labels are dates in each viewer's own time zone, even when the network comes from the cache.
+     */
+    public function test_labels_not_cached(): void {
+        $f = $this->create_fixture();
+        set_config('cachettl', 300, 'report_forumsna');
+        $format = get_string('strftimedateshort', 'langconfig');
+        // The course starts at midnight UTC on 1 January 2025: still 31 December in Honolulu.
+        $honolulu = $this->getDataGenerator()->create_and_enrol($f->course, 'editingteacher', ['timezone' => 'Pacific/Honolulu']);
+        $perth = $this->getDataGenerator()->create_and_enrol($f->course, 'editingteacher', ['timezone' => 'Australia/Perth']);
+
+        $this->setUser($honolulu);
+        $first = (new report($f->course, $f->context, (int) $honolulu->id, 0, 0))->get_network();
+        $this->assertSame(userdate(self::START, $format), $first['weeks']['labels'][0]);
+
+        $this->setUser($perth);
+        $second = (new report($f->course, $f->context, (int) $perth->id, 0, 0))->get_network();
+        $this->assertSame(userdate(self::START, $format), $second['weeks']['labels'][0]);
+        $this->assertNotSame($first['weeks']['labels'][0], $second['weeks']['labels'][0]);
+        $this->assertSame($first['replies'], $second['replies']);
+    }
+
+    /**
      * Without graded roles there are no students, and the report says why.
      */
     public function test_no_student_roles(): void {

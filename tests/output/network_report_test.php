@@ -94,11 +94,13 @@ final class network_report_test extends \advanced_testcase {
         $data = $this->export($network);
 
         $this->assertTrue($data['hasrows']);
+        $novisits = ['visitsrecent' => 0, 'visits' => 0, 'secondsrecent' => 0, 'seconds' => 0, 'lastaccess' => 0];
         $this->assertSame([
             ['index' => 1, 'name' => 'Ada', 'groupname' => 'Tutorial A', 'sent' => 1, 'received' => 1, 'degree' => 2,
-                'bridging' => '0.0%', 'recent' => 0, 'total' => 0, 'flagged' => true],
+                'bridging' => '0.0%', 'recent' => 0, 'total' => 0] + $novisits + ['flagged' => true],
             ['index' => 2, 'name' => 'Bea', 'groupname' => get_string('nogroup', 'report_forumsna'), 'sent' => 1,
-                'received' => 0, 'degree' => 1, 'bridging' => '0.0%', 'recent' => 0, 'total' => 0, 'flagged' => true],
+                'received' => 0, 'degree' => 1, 'bridging' => '0.0%', 'recent' => 0, 'total' => 0]
+                + $novisits + ['flagged' => true],
         ], $data['rows']);
         $this->assertSame(['connections' => 2, 'density' => '67%', 'flagged' => 2], $data['kpis']);
         $this->assertTrue($data['hasbridging']);

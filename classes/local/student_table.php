@@ -24,14 +24,17 @@ namespace report_forumsna\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class student_table {
+    /** @var string Format of last access times in downloads (strftime): sortable, and read by spreadsheets as a date. */
+    public const DATE_FORMAT = '%Y-%m-%d %H:%M';
     /**
      * Returns one row per student, in the network's order (by group, then name).
      *
      * @param array $network The network from {@see report::get_network()}.
      * @param array $stats Statistics from {@see network_builder::compute_stats()}.
      * @param array|null $bridging Scores from {@see network_builder::compute_bridging()}, or null when not computed.
-     * @return array[] [{index, name, groupname, sent, received, degree, bridging, recent, total, flagged}], where
-     *                 bridging is the score in percent, or null when not computed.
+     * @return array[] [{index, name, groupname, sent, received, degree, bridging, recent, total, visitsrecent, visits,
+     *                 secondsrecent, seconds, lastaccess, flagged}], where bridging is the score in percent, or null
+     *                 when not computed, and lastaccess a timestamp, 0 for none.
      */
     public static function rows(array $network, array $stats, ?array $bridging): array {
         $rows = [];
@@ -50,6 +53,11 @@ final class student_table {
                 'bridging' => $bridging === null ? null : (float) $bridging[$i],
                 'recent' => $s['recent'],
                 'total' => $s['total'],
+                'visitsrecent' => $s['visitsrecent'],
+                'visits' => $s['visits'],
+                'secondsrecent' => $s['secondsrecent'],
+                'seconds' => $s['seconds'],
+                'lastaccess' => $s['lastaccess'],
                 'flagged' => $s['flagged'],
             ];
         }
@@ -75,8 +83,16 @@ final class student_table {
             $columns['bridging'] = get_string('bridgingpercent', 'report_forumsna');
         }
         if (!empty($network['activity'])) {
-            $columns['recent'] = get_string('activedaysrecent', 'report_forumsna', (int) $network['thresholds']['window']);
+            $window = (int) $network['thresholds']['window'];
+            $columns['recent'] = get_string('activedaysrecent', 'report_forumsna', $window);
             $columns['total'] = get_string('activedaystotal', 'report_forumsna');
+            if (!empty($network['showlastaccess'])) {
+                $columns['lastaccess'] = get_string('lastaccesscourse', 'report_forumsna');
+            }
+            $columns['visitsrecent'] = get_string('visitsrecent', 'report_forumsna', $window);
+            $columns['visits'] = get_string('visitstotal', 'report_forumsna');
+            $columns['minutesrecent'] = get_string('minutesrecent', 'report_forumsna', $window);
+            $columns['minutes'] = get_string('minutestotal', 'report_forumsna');
         }
         $columns['status'] = get_string('status', 'report_forumsna');
         return $columns;
@@ -99,6 +115,9 @@ final class student_table {
     /**
      * Returns the records of a download: plain values, keyed and ordered like {@see self::columns()}.
      *
+     * Last access is a date and time in the viewer's time zone, written so it sorts as text, and empty
+     * when the student has not accessed the course. Time in the course is in whole minutes.
+     *
      * @param array $network The network.
      * @param int $week Week within the window, 1-based.
      * @param bool $withbridging Whether to include the bridging scores.
@@ -113,6 +132,10 @@ final class student_table {
         $records = [];
         foreach (self::rows($network, $stats, $bridging) as $row) {
             $row['status'] = $row['flagged'] ? $checkin : '';
+            // Keep the leading zeros (fixday, fixhour) so the dates sort as text.
+            $row['lastaccess'] = $row['lastaccess'] ? userdate($row['lastaccess'], self::DATE_FORMAT, 99, false, false) : '';
+            $row['minutesrecent'] = self::minutes($row['secondsrecent']);
+            $row['minutes'] = self::minutes($row['seconds']);
             $record = [];
             foreach (array_keys($columns) as $key) {
                 $record[$key] = $row[$key];
@@ -164,6 +187,16 @@ final class student_table {
             return $value;
         }
         return in_array($trimmed[0], ['=', '+', '-', '@'], true) ? "'" . $value : $value;
+    }
+
+    /**
+     * Rounds seconds to the nearest whole minute, half a minute up.
+     *
+     * @param int $seconds Seconds.
+     * @return int
+     */
+    public static function minutes(int $seconds): int {
+        return intdiv(max(0, $seconds) + 30, 60);
     }
 
     /**

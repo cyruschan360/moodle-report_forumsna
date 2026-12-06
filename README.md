@@ -58,8 +58,13 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
   - peers connected;
   - their *bridging* score: how much they link other students together (see [How the network is built](#how-the-network-is-built));
   - active days;
+  - how many times they visited the course: up to the week shown, and over the activity window;
+  - about how long they spent in the course (see [Course visits and time in the course](#course-visits-and-time-in-the-course));
+  - when they last accessed the course;
   - a weekly activity sparkline;
   - links to their profile and forum posts.
+
+  Hover over a figure's name for how it is worked out.
 - **Filters**, in menus above the report. A menu only appears when it has something to offer, and changing one keeps the others.
   - **Forum:** one forum, or all forums.
   - **Group:** Moodle's group menu. In courses set to *No groups*, where Moodle shows no group menu, the report offers the course's groups in a menu of its own.
@@ -67,13 +72,13 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
   - **Colour by tutorial group**, a switch on the diagram.
   - **Show who replies to whom**, a switch that adds arrows to the lines: an arrow points at the person who was replied to.
 - **Find a student**, a search field above the diagram: type part of a name to ring the people who match, fade everyone else, and show only their rows in the table. Press Enter to select the first of them.
-- **The table**, under **Show as table**, with the same figures for every student. **Download** it as CSV, Excel, ODS or any other format your site offers, for the week on the slider.
+- **The table**, under **Show as table**, with the same figures for every student. **Download** it as CSV, Excel, ODS or any other format your site offers, for the week on the slider. The download adds each student's last access to the course, course visits and time in the course (in minutes), over the activity window and since the start.
 - **A category overview** for programme leaders: every course in a category at its current week, and the students flagged in two or more of them. See [Category overview](#category-overview).
 - **Weekly summaries** for tutors who ask for them: a message every Monday listing the students to check in with. See [Weekly summaries](#weekly-summaries).
 
 | Select a student | Replay the early weeks |
 |---|---|
-| ![A flagged student selected, with the detail card showing their replies, peers, bridging score and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and fewer students flagged](docs/screenshots/early-weeks.png) |
+| ![A flagged student selected, with the detail card showing their replies, peers, bridging score, active days, course visits, time in the course, last access and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and fewer students flagged](docs/screenshots/early-weeks.png) |
 | **Find a student** | **Show who replies to whom** |
 | ![A search for "keiko" rings Keiko Tanaka in the diagram and fades everyone else](docs/screenshots/find-student.png) | ![Arrows on the replies of a selected student who links the tutorial groups](docs/screenshots/reply-arrows.png) |
 
@@ -275,7 +280,8 @@ A screen reader announces each person and each week change.
 |---|---|---|---|
 | Connection threshold | `connectionthreshold` | 2 | Flag students with this many peer connections or fewer (0 to 10). The Tutor counts as one. |
 | Active-day threshold | `activitythreshold` | 2 | Flag students with this many active days or fewer in the activity window (0 to 20). |
-| Activity window | `activitywindow` | 3 weeks | The weeks, ending at the selected week, over which active days are counted (1 to 8). |
+| Activity window | `activitywindow` | 3 weeks | The weeks, ending at the selected week, over which active days are counted (1 to 8). Course visits and time in the course are also given over this window. |
+| A visit ends after | `visitgap` | 30 minutes | A pause longer than this between two of a student's actions in the course starts a new visit, and isn't counted as time in the course (5 minutes to 2 hours, in seconds: `1800`). |
 | Largest network to draw | `maxnodes` | 300 people | Bigger courses show the table only, so the page stays fast. Bridging scores are only computed for networks this size or smaller. |
 | Largest category overview | `maxcourses` | 50 courses | Above this number of courses (25, 50, 100 or 200), the category overview links to the subcategories instead of building every course's network. |
 | Reuse results for | `cachettl` | 5 minutes | How long a computed network is cached, in seconds (`300`). `0` turns the cache off. |
@@ -295,6 +301,21 @@ The capability `report/forumsna:view` controls who can see the report, download 
 - **Weeks** run from the course start date to its end date, or to today if it has none. The slider covers up to the latest 52 weeks.
 - **Bridging** is a student's *betweenness centrality* in the students' own network, as a percentage. Take every pair of other students who are connected, directly or through others: bridging is the share of the shortest paths between them that pass through this student. The Tutor is left out, so a high score means a student who links other students who would otherwise be apart. With fewer than three students, every score is 0. It is computed for the week on the slider, and only when the diagram is drawn.
 - **Direction** counts each reply from the person who wrote it to the person they replied to. The arrows are a visual aid: the table gives replies posted and received.
+- **Peers connected and density include the Tutor.** A student who has only exchanged replies with staff has one connection, and *network density* counts the Tutor node among the people who could be connected.
+- **"Up to week N"** includes week N itself: everything up to the end of that week.
+- **Days and weeks are counted from the start of the window** (normally the course start date) in blocks of 24 hours and 7 days, not by calendar dates in your time zone. Around a daylight-saving change, a day boundary can move by an hour.
+- **Replies and activity at the edges of the window.** Replies from before the window count in its first week, and replies after it in its last, so the network at the last week includes every reply. Active days, visits and time only count actions inside the window. The two differ only for courses longer than 52 weeks, or with replies after the course end date.
+
+### Course visits and time in the course
+
+Moodle doesn't record how long people spend in a course, so the report works it out from the same log entries as active days (actions logged as participation, not through *Log in as*):
+
+- **Last access to course** is the time of the student's latest action in the course, up to the end of the week shown.
+- **Course visits** are runs of actions with no pause longer than *A visit ends after* (30 minutes by default) between them. A longer pause starts a new visit. A visit counts in the week it starts.
+- **Time in the course** adds up the pauses between consecutive actions within each visit. A visit with a single action adds no time, and time spent reading a page before leaving isn't seen, so the estimate errs on the low side. Each pause counts in the week of the action that ends it.
+
+Visits and time are given up to the week shown, and over the activity window (the last three weeks by default). The detail card shows last access in your language's short date and time format. In downloads, time is in whole minutes, rounded half up, and last access is written as `YYYY-MM-DD HH:MM` in your time zone, so it sorts as text.
+
 
 The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/) explains the measures and how to act on them.
 
@@ -309,6 +330,7 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
 - **One thing is stored: weekly summary subscriptions.** The table `report_forumsna_subs` records who asked for a summary of which course, and when. The privacy API exports and deletes these records, and they are deleted with the course or the person. The summaries are sent as Moodle notifications, which Moodle's messaging keeps and its own privacy provider covers.
 - **Summaries are built as their recipient.** Each person's summary is built with their own access to the course, in their own language, and stops when they can no longer see the report.
 - **Downloads hold the same data as the page.** They need the same capability as the report. Names that start like a spreadsheet formula (`=`, `+`, `-`, `@`) are prefixed with an apostrophe in CSV, Excel and ODS files, so opening a file never runs one.
+- **Last access follows Moodle's hidden user fields.** If *Hide user fields* (`hiddenuserfields`) includes *Last access*, only people with `moodle/course:viewhiddenuserfields` see last access times, in the detail card and the download, as on the course's Participants page. Visits and time in the course stay visible: they come from the same course log as active days.
 - **Cached results are per audience.** Each viewer's network is stored under a key built from everything that decides what they can see, so two people with different access never share a cached result.
 - **Every view and download is logged**, with the events *Forum SNA report viewed*, *Forum SNA report downloaded* and *Forum SNA category overview viewed*.
 - **No external requests.** Cytoscape.js is bundled with the plugin. Nothing is loaded from a CDN, and there's no tracking.
@@ -316,7 +338,7 @@ The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytic
 ## Performance
 
 - **Server:**
-  - about four indexed database queries per page;
+  - about five indexed database queries per page; visits and time are aggregated by the database, one row per student and week;
   - replies are aggregated in PHP;
   - results are cached for five minutes by default.
 - **Browser:**
@@ -351,6 +373,10 @@ Please translate in AMOS rather than sending `lang/xx` files in pull requests: A
    - **ZIP upload:** upload the new ZIP as in [option B](#option-b-upload-a-zip-file). Moodle replaces the existing folder.
    - **Copied files:** delete the old `forumsna` folder first, then copy in the new one, so no old files are left behind.
 3. Go to *Site administration › Notifications*, or run `php admin/cli/upgrade.php --non-interactive`. Moodle purges its caches as part of the upgrade, so no old networks are shown.
+
+### From 1.0.0
+
+The upgrade adds the setting **A visit ends after** (30 minutes). Cached networks from 1.0.0 are not reused, because the network format changed (version 3).
 
 ### From 0.2.0
 
@@ -502,8 +528,8 @@ Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle
 
 | Test | Covers |
 |---|---|
-| `tests/local/network_builder_test.php` | Building the network and its statistics: node order and ids, reply aggregation, reply directions, flags at their exact thresholds, density rounding, bridging scores, empty and staff-only networks, ids given as strings, JSON round trips. |
-| `tests/local/student_table_test.php` | The table and its downloads: columns, rows, the week asked for, escaping for HTML formats, defusing spreadsheet formulas, a CSV file, file names and percentages. |
+| `tests/local/network_builder_test.php` | Building the network and its statistics: node order and ids, reply aggregation, reply directions, flags at their exact thresholds, density rounding, bridging scores, visits, time and last access by week and window, empty and staff-only networks, ids given as strings, JSON round trips. |
+| `tests/local/student_table_test.php` | The table and its downloads: columns, rows, the week asked for, last access, visits and minutes in the course, escaping for HTML formats, defusing spreadsheet formulas, a CSV file, file names and percentages. |
 | `tests/local/course_summary_test.php` | A course's headline figures, the students flagged and why, and the share flagged. |
 | `tests/local/viewer_groups_test.php` | Which groups a person may see, with separate groups and a default grouping. |
 | `tests/local/category_report_test.php` | The category overview: subcategories, courses in progress, restricted groups, missing permissions, students flagged in several courses, and its downloads. |
@@ -511,8 +537,8 @@ Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle
 | `tests/task/send_summaries_test.php` | The weekly summaries: their content, own groups only, subscribers only, nobody flagged, the setting, course dates and lost access. |
 | `tests/observer_test.php` | Subscriptions go when their course or person is deleted. |
 | `tests/local/week_range_test.php` | The week window: missing or inconsistent course dates, week boundaries, and the 52-week cap. |
-| `tests/local/course_data_test.php` | Database queries and permissions: hidden forums, separate and forced group modes, private replies, timed discussions, Q and A forums, enrolment states, graded roles, groupings, cohort membership and visibility, and log time boundaries. |
-| `tests/local/report_test.php` | The report and its cache: the forum, group and cohort filters, expiry to the second, sharing between viewers with the same access, cached notices, empty groups, courses without forums, and courses longer than 52 weeks. |
+| `tests/local/course_data_test.php` | Database queries and permissions: hidden forums, separate and forced group modes, private replies, timed discussions, Q and A forums, enrolment states, graded roles, groupings, cohort membership and visibility, log time boundaries, and course visits split at the visit gap. |
+| `tests/local/report_test.php` | The report and its cache: the forum, group and cohort filters, expiry to the second, sharing between viewers with the same access, cached notices, empty groups, courses without forums, courses longer than 52 weeks, visits and the visit gap, hidden last access, and week labels in each viewer's time zone. |
 | `tests/local/thresholds_test.php` | Reading the flagging rule from the settings, with defaults and clamping. |
 | `tests/local/links_test.php` | Credit links and their campaign parameters. |
 | `tests/output/network_report_test.php` | Template data and rendering: names with markup or invalid UTF-8, density format, bridging, the download form, whole-sentence strings, week labels, legend, and table-only mode. |

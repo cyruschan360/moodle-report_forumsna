@@ -280,6 +280,15 @@
     text-align: end;
 }
 
+/* A long value (a duration, a date) goes on a line of its own, under its label. */
+.report-forumsna .rfn-card-grid .rfn-wide {
+    grid-column: 1 / -1;
+}
+
+.report-forumsna .rfn-card-grid dd.rfn-wide {
+    margin-top: -.3rem;
+}
+
 .report-forumsna .rfn-spark {
     display: flex;
     align-items: flex-end;

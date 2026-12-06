@@ -25,6 +25,7 @@
 import {getStrings} from 'core/str';
 import Templates from 'core/templates';
 import Notification from 'core/notification';
+import UserDate from 'core/user_date';
 import NetworkGraph from 'report_forumsna/graph';
 import {computeLayout} from 'report_forumsna/layout';
 import {allEdges, computeBridging, computeStats, formatPercent} from 'report_forumsna/stats';
@@ -56,6 +57,15 @@ const STRING_KEYS = [
     {key: 'bridging'},
     {key: 'percentvalue', param: '[[value]]'},
     {key: 'activedaysto', param: '[[week]]'},
+    {key: 'lastaccesscourse'},
+    {key: 'lastaccess_help'},
+    {key: 'visitsto', param: '[[week]]'},
+    {key: 'visitsrecent', param: '[[window]]'},
+    {key: 'visits_help', param: '[[minutes]]'},
+    {key: 'timeto', param: '[[week]]'},
+    {key: 'timeincourse_help', param: '[[minutes]]'},
+    {key: 'durationhm', param: {hours: '[[hours]]', minutes: '[[minutes]]'}},
+    {key: 'durationm', param: '[[minutes]]'},
     {key: 'sparkbar', param: {week: '[[week]]', days: '[[days]]'}},
     {key: 'sparkcaption'},
     {key: 'sparkrange', param: {from: '[[from]]', to: '[[to]]'}},
@@ -85,21 +95,43 @@ const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u03
     .toLocaleLowerCase().replace(/\s+/g, ' ').trim();
 
 /**
+ * Strings from other components, by the key they are stored under.
+ *
+ * @type {Object<string, {key: string, component: string}>}
+ */
+const OTHER_STRINGS = {
+    decsep: {key: 'decsep', component: 'langconfig'},
+    dateformat: {key: 'strftimedatetimeshort', component: 'langconfig'},
+    never: {key: 'never', component: 'moodle'},
+};
+
+/**
  * Loads the strings the report needs.
  *
- * @returns {Promise<Object>} Strings by key, plus decsep.
+ * @returns {Promise<Object>} Strings by key, plus those of OTHER_STRINGS.
  */
 const loadStrings = async() => {
     const requests = STRING_KEYS.map(({key, param}) => ({key, component: 'report_forumsna', param}));
-    requests.push({key: 'decsep', component: 'langconfig'});
+    const others = Object.entries(OTHER_STRINGS);
+    others.forEach(([, request]) => requests.push(request));
     const values = await getStrings(requests);
     const strings = {};
     STRING_KEYS.forEach(({key}, i) => {
         strings[key] = values[i];
     });
-    strings.decsep = values[values.length - 1];
+    others.forEach(([name], i) => {
+        strings[name] = values[STRING_KEYS.length + i];
+    });
     return strings;
 };
+
+/**
+ * Rounds seconds to the nearest whole minute, half a minute up, as the download does.
+ *
+ * @param {number} seconds Seconds.
+ * @returns {number}
+ */
+const toMinutes = (seconds) => Math.floor((Math.max(0, seconds) + 30) / 60);
 
 /**
  * One report instance on the page.
@@ -439,8 +471,12 @@ class Report {
 
     /**
      * Shows the selected person's details, or the hint when nobody is selected.
+     *
+     * A newer call wins: what an earlier one prepared is dropped once another has started.
+     *
+     * @returns {Promise<void>}
      */
-    renderDetail() {
+    async renderDetail() {
         const region = this.regions.detail;
         if (!region) {
             return;
@@ -450,23 +486,55 @@ class Report {
             region.replaceChildren(...this.hint.map((node) => node.cloneNode(true)));
             return;
         }
-        Templates.renderForPromise('report_forumsna/detail', this.detailContext(this.selected))
-            .then(({html, js}) => {
-                if (token === this.renderToken) {
-                    Templates.replaceNodeContents(region, html, js);
-                }
-                return null;
-            })
-            .catch(Notification.exception);
+        try {
+            const context = await this.detailContext(this.selected);
+            if (token !== this.renderToken) {
+                return;
+            }
+            const {html, js} = await Templates.renderForPromise('report_forumsna/detail', context);
+            if (token === this.renderToken) {
+                Templates.replaceNodeContents(region, html, js);
+            }
+        } catch (error) {
+            Notification.exception(error);
+        }
+    }
+
+    /**
+     * Formats a time in the course, such as "3 h 25 min".
+     *
+     * @param {number} seconds Seconds.
+     * @returns {string}
+     */
+    duration(seconds) {
+        const minutes = toMinutes(seconds);
+        if (minutes < 60) {
+            return fill(this.strings.durationm, {minutes});
+        }
+        return fill(this.strings.durationhm, {hours: Math.floor(minutes / 60), minutes: minutes % 60});
+    }
+
+    /**
+     * Formats the last access to the course in the user's time zone and language.
+     *
+     * @param {number} timestamp Unix timestamp, 0 for none.
+     * @returns {Promise<string>}
+     */
+    async lastAccess(timestamp) {
+        if (!timestamp) {
+            return this.strings.never;
+        }
+        const [date] = await UserDate.get([{timestamp, format: this.strings.dateformat}]);
+        return date;
     }
 
     /**
      * Builds the detail card context for a node.
      *
      * @param {number} idx Node index.
-     * @returns {Object}
+     * @returns {Promise<Object>}
      */
-    detailContext(idx) {
+    async detailContext(idx) {
         const {network, strings, stats} = this;
         const node = network.nodes[idx];
         const s = stats.pernode[idx];
@@ -482,7 +550,21 @@ class Report {
         const active = node.active || [];
         const hasactivity = !!network.activity && !node.tutor;
         if (hasactivity) {
-            rows.push({label: fill(strings.activedaysto, {week}), value: s.total});
+            const minutes = Math.round((network.visitgap || 1800) / 60);
+            // Values longer than a number (a duration, a date) go on a line of their own, under
+            // their label, so that they leave the other labels room in the narrow card.
+            rows.push(
+                {label: fill(strings.activedaysto, {week}), value: s.total},
+                {label: fill(strings.visitsto, {week}), value: s.visits, help: fill(strings.visits_help, {minutes})},
+                {label: fill(strings.visitsrecent, {window: network.thresholds.window}), value: s.visitsrecent,
+                    help: fill(strings.visits_help, {minutes})},
+                {label: fill(strings.timeto, {week}), value: this.duration(s.seconds),
+                    help: fill(strings.timeincourse_help, {minutes}), wide: true},
+            );
+            if (network.showlastaccess) {
+                rows.push({label: strings.lastaccesscourse, value: await this.lastAccess(s.lastaccess),
+                    help: strings.lastaccess_help, wide: true});
+            }
         }
         const max = Math.max(1, ...active);
         const offset = network.weeks.offset;
