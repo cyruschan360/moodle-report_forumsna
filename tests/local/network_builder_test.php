@@ -294,8 +294,10 @@ final class network_builder_test extends \advanced_testcase {
         $this->assertSame([0, 1, 1, 0, 0], array_column($pernode, 'visitsrecent'));
         $this->assertSame([0, 660, 0, 0, 0], array_column($pernode, 'seconds'));
         $this->assertSame([0, 60, 0, 0, 0], array_column($pernode, 'secondsrecent'));
-        $this->assertSame([0, self::START + WEEKSECS + 100, self::START + 2 * WEEKSECS, 0, 0],
-            array_column($pernode, 'lastaccess'));
+        $this->assertSame(
+            [0, self::START + WEEKSECS + 100, self::START + 2 * WEEKSECS, 0, 0],
+            array_column($pernode, 'lastaccess')
+        );
 
         // Up to week 4, last access moves on; a window of three weeks starts at week 2.
         $network['thresholds']['window'] = 3;

@@ -833,8 +833,10 @@ final class course_data_test extends \advanced_testcase {
         // A visit counts in the week it starts; each pause in the week of the action that ends it.
         $this->assertSame([0 => 1, 1 => 0], $visits[$f->bea->id]['visits']);
         $this->assertSame([0 => 0, 1 => 15 * MINSECS], $visits[$f->bea->id]['seconds']);
-        $this->assertSame([0 => self::START + $week - 10 * MINSECS, 1 => self::START + $week + 5 * MINSECS],
-            $visits[$f->bea->id]['last']);
+        $this->assertSame(
+            [0 => self::START + $week - 10 * MINSECS, 1 => self::START + $week + 5 * MINSECS],
+            $visits[$f->bea->id]['last']
+        );
         $this->assertArrayNotHasKey($f->teacher->id, $visits);
 
         // A longer gap joins Ada's visits in week 1.
