@@ -177,10 +177,48 @@ final class report {
             }
         }
 
-        // These can change without the data changing, so never take them from the cache.
+        // These can change without the data changing, so never take them from the cache. The week
+        // labels are dates in the viewer's time zone, which is not part of the cache key.
         $network['thresholds'] = $thresholds->to_array();
         $network['weeks']['current'] = $this->range->get_current_week();
+        $network['weeks']['labels'] = $this->range->get_labels();
+        $network['visitgap'] = self::get_visit_gap();
+
+        // Last access times follow Moodle's rule for the "Last access to course" column of the participants page.
+        $network['showlastaccess'] = self::can_view_last_access($this->context, $this->viewerid);
+        if (!$network['showlastaccess']) {
+            foreach ($network['nodes'] as $i => $node) {
+                unset($network['nodes'][$i]['last']);
+            }
+        }
         return $network;
+    }
+
+    /**
+     * Returns the longest pause between two actions of one course visit, from the plugin settings.
+     *
+     * @return int Seconds.
+     */
+    public static function get_visit_gap(): int {
+        $gap = (int) get_config('report_forumsna', 'visitgap');
+        return $gap > 0 ? $gap : 30 * MINSECS;
+    }
+
+    /**
+     * Whether a user may see when students last accessed the course.
+     *
+     * Last access is one of the user fields a site can hide ($CFG->hiddenuserfields); people with
+     * moodle/course:viewhiddenuserfields still see it.
+     *
+     * @param \context $context The course context.
+     * @param int $userid The viewing user.
+     * @return bool
+     */
+    public static function can_view_last_access(\context $context, int $userid): bool {
+        global $CFG;
+        $hidden = array_map('trim', explode(',', (string) ($CFG->hiddenuserfields ?? '')));
+        return !in_array('lastaccess', $hidden, true)
+            || has_capability('moodle/course:viewhiddenuserfields', $context, $userid);
     }
 
     /**
@@ -226,8 +264,11 @@ final class report {
         $tutorids = $this->data->filter_tutors(array_values($others), $studentroles);
 
         $activity = $this->data->get_active_days($this->range);
+        $visits = null;
         if ($activity === null) {
             $this->notices[] = 'nologstore';
+        } else {
+            $visits = $this->data->get_visits($this->range, self::get_visit_gap());
         }
 
         $groupsforjson = array_map(static function (array $group): array {
@@ -244,7 +285,8 @@ final class report {
             $activity,
             $groupsforjson,
             $this->range,
-            $thresholds
+            $thresholds,
+            $visits
         );
         return $network;
     }
@@ -280,6 +322,7 @@ final class report {
             'start' => $this->range->get_window_start(),
             'weeks' => $this->range->get_num_weeks(),
             'grouping' => (int) ($this->course->defaultgroupingid ?? 0),
+            'visitgap' => self::get_visit_gap(),
         ];
         return sha1(json_encode($parts));
     }

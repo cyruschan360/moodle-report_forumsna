@@ -792,6 +792,62 @@ final class course_data_test extends \advanced_testcase {
     }
 
     /**
+     * Visits split where a pause is longer than the gap, time adds up the pauses within visits,
+     * and the same actions count as for active days.
+     */
+    public function test_get_visits(): void {
+        $f = $this->create_fixture();
+        $gap = 30 * MINSECS;
+        $base = self::START + HOURSECS;
+        $week = WEEKSECS;
+        $this->add_logs($f, [
+            // Ada, week 1: one visit of 10 + 30 minutes (a pause of exactly the gap stays in the visit),
+            // then a pause of 30 minutes and a second, which starts a visit of a single action.
+            [$f->ada->id, $base, []],
+            [$f->ada->id, $base + 10 * MINSECS, []],
+            [$f->ada->id, $base + 10 * MINSECS + $gap, []],
+            [$f->ada->id, $base + 10 * MINSECS + 2 * $gap + 1, []],
+            // Two actions in the same second: one visit, no time.
+            [$f->ada->id, $base + 2 * DAYSECS, []],
+            [$f->ada->id, $base + 2 * DAYSECS, []],
+            // Not counted, as for active days.
+            [$f->ada->id, $base + 3 * DAYSECS, ['realuserid' => $f->teacher->id]],
+            [$f->ada->id, $base + 3 * DAYSECS, ['edulevel' => \core\event\base::LEVEL_TEACHING]],
+            [$f->ada->id, $base + 3 * DAYSECS, ['anonymous' => 1]],
+            [$f->ada->id, $base + 3 * DAYSECS, ['courseid' => $f->othercourse->id]],
+            [$f->ada->id, self::START - MINSECS, []], // Before the course.
+            [$f->ada->id, self::START + 4 * $week, []], // After the course.
+            // Bea: a visit that runs over the end of week 1, ten minutes before it and five after.
+            [$f->bea->id, self::START + $week - 10 * MINSECS, []],
+            [$f->bea->id, self::START + $week + 5 * MINSECS, []],
+        ]);
+
+        $data = new course_data($f->course, $f->context, (int) $f->teacher->id);
+        $range = week_range::for_course($f->course, self::START + 3 * WEEKSECS + DAYSECS);
+        $visits = $data->get_visits($range, $gap);
+
+        $this->assertSame([0 => 3], $visits[$f->ada->id]['visits']);
+        $this->assertSame([0 => 40 * MINSECS], $visits[$f->ada->id]['seconds']);
+        $this->assertSame([0 => $base + 2 * DAYSECS], $visits[$f->ada->id]['last']);
+
+        // A visit counts in the week it starts; each pause in the week of the action that ends it.
+        $this->assertSame([0 => 1, 1 => 0], $visits[$f->bea->id]['visits']);
+        $this->assertSame([0 => 0, 1 => 15 * MINSECS], $visits[$f->bea->id]['seconds']);
+        $this->assertSame([0 => self::START + $week - 10 * MINSECS, 1 => self::START + $week + 5 * MINSECS],
+            $visits[$f->bea->id]['last']);
+        $this->assertArrayNotHasKey($f->teacher->id, $visits);
+
+        // A longer gap joins Ada's visits in week 1.
+        $visits = $data->get_visits($range, 2 * DAYSECS);
+        $this->assertSame([0 => 1], $visits[$f->ada->id]['visits']);
+        $this->assertSame([0 => 2 * DAYSECS], $visits[$f->ada->id]['seconds']);
+
+        set_config('enabled_stores', '', 'tool_log');
+        get_log_manager(true);
+        $this->assertNull($data->get_visits($range, $gap));
+    }
+
+    /**
      * Names are formatted as plain text.
      */
     public function test_plain_text(): void {

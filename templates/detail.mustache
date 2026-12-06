@@ -25,7 +25,7 @@
     * tutor - Whether this is the merged Tutor node.
     * people - Number of staff merged into the Tutor node.
     * flagged - Whether the student is flagged.
-    * rows - [{label, value}] statistics.
+    * rows - [{label, value, help}] statistics; help, when set, explains how the figure is worked out.
     * hasactivity - Whether to show the weekly sparkline.
     * bars - [{height, title, off}] one per week.
     * sparkcaption - Caption of the sparkline.
@@ -42,7 +42,15 @@
             {"label": "Replies posted", "value": 0},
             {"label": "Replies received", "value": 1},
             {"label": "Peers connected", "value": 1},
-            {"label": "Active days (to week 4)", "value": 3}
+            {"label": "Active days (to week 4)", "value": 3},
+            {"label": "Last access to course", "value": "3 December 2026, 02:05 PM",
+                "help": "The student's latest action in the course, up to the end of the week shown."},
+            {"label": "Course visits (to week 4)", "value": 5,
+                "help": "A pause of more than 30 minutes between two actions starts a new visit."},
+            {"label": "Course visits (last 3 weeks)", "value": 2,
+                "help": "A pause of more than 30 minutes between two actions starts a new visit."},
+            {"label": "Time in course (to week 4)", "value": "1 h 40 min",
+                "help": "Estimated from the course log."}
         ],
         "hasactivity": true,
         "bars": [
@@ -65,7 +73,7 @@
     {{#tutor}}<div class="rfn-card-group small text-muted">{{#str}}tutorpeople, report_forumsna, {{people}}{{/str}}</div>{{/tutor}}
     <dl class="rfn-card-grid">
         {{#rows}}
-        <dt>{{label}}</dt>
+        <dt{{#help}} title="{{help}}"{{/help}}>{{label}}</dt>
         <dd>{{value}}</dd>
         {{/rows}}
     </dl>

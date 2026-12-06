@@ -478,6 +478,78 @@ final class course_data {
     }
 
     /**
+     * Returns course visits, estimated time in the course and last access per user per week,
+     * from the site's internal log store.
+     *
+     * The same actions count as for {@see self::get_active_days()}. A visit is a run of actions
+     * with no more than $gap seconds between consecutive ones: a longer pause starts a new visit.
+     * The time in the course is the sum of the pauses within visits, so a visit with a single
+     * action adds no time. A visit counts in the week it starts, and each pause in the week of
+     * the action that ends it.
+     *
+     * @param week_range $range The week window.
+     * @param int $gap Longest pause between actions within one visit, in seconds.
+     * @return array|null userid => {visits: int[], seconds: int[], last: int[]}, each keyed by week index
+     *                    (last being the latest action's timestamp), or null when no internal log store is enabled.
+     */
+    public function get_visits(week_range $range, int $gap): ?array {
+        global $DB;
+        $readers = get_log_manager()->get_readers('\core\log\sql_internal_table_reader');
+        $reader = reset($readers);
+        if (!$reader) {
+            return null;
+        }
+        $table = $reader->get_internal_log_table_name();
+        $start = $range->get_window_start();
+        $numweeks = $range->get_num_weeks();
+        $gap = max(1, $gap);
+
+        // LAG() gives each action the time since the same user's previous action in the window. The
+        // week is a column of the inner query so the outer query can group by it on every database.
+        $sql = "SELECT g.userid, g.weekno,
+                       SUM(CASE WHEN g.pause IS NULL OR g.pause > :gap1 THEN 1 ELSE 0 END) AS visits,
+                       SUM(CASE WHEN g.pause <= :gap2 THEN g.pause ELSE 0 END) AS seconds,
+                       MAX(g.timecreated) AS lastaccess
+                  FROM (
+                       SELECT l.userid, l.timecreated,
+                              FLOOR((l.timecreated - :weekbase) / " . WEEKSECS . ") AS weekno,
+                              l.timecreated - LAG(l.timecreated) OVER (PARTITION BY l.userid ORDER BY l.timecreated) AS pause
+                         FROM {{$table}} l
+                        WHERE l.courseid = :courseid
+                          AND l.anonymous = 0
+                          AND l.edulevel = :edulevel
+                          AND l.realuserid IS NULL
+                          AND l.timecreated >= :tfrom
+                          AND l.timecreated < :tto
+                       ) g
+              GROUP BY g.userid, g.weekno
+              ORDER BY g.userid, g.weekno";
+        $params = [
+            'gap1' => $gap,
+            'gap2' => $gap,
+            'weekbase' => $start,
+            'courseid' => $this->course->id,
+            'edulevel' => \core\event\base::LEVEL_PARTICIPATING,
+            'tfrom' => $start,
+            'tto' => $range->get_window_end(),
+        ];
+        $result = [];
+        $rs = $DB->get_recordset_sql($sql, $params);
+        foreach ($rs as $row) {
+            $week = (int) $row->weekno;
+            if ($week < 0 || $week >= $numweeks) {
+                continue;
+            }
+            $userid = (int) $row->userid;
+            $result[$userid]['visits'][$week] = (int) $row->visits;
+            $result[$userid]['seconds'][$week] = (int) $row->seconds;
+            $result[$userid]['last'][$week] = (int) $row->lastaccess;
+        }
+        $rs->close();
+        return $result;
+    }
+
+    /**
      * Formats a name for display as plain text (filters applied, no markup).
      *
      * @param string $text The raw name.

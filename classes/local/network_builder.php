@@ -26,9 +26,12 @@ namespace report_forumsna\local;
  * Network shape (also the JSON contract consumed by the JavaScript):
  *  - weeks: {count, current, offset, labels[]}
  *  - thresholds: {connections, activedays, window}
- *  - activity: bool, whether active-day data is available
+ *  - activity: bool, whether data from the course log (active days, visits) is available
+ *  - showlastaccess: bool, whether the viewer may see last access times (set by {@see report::get_network()})
+ *  - visitgap: int, seconds of inactivity that end a course visit (set by {@see report::get_network()})
  *  - groups: [{name, slot}] where slot 0-5 picks a colour and -1 is "other"
- *  - nodes: [{tutor, name, group, people?, id?, active?, profileurl?, postsurl?}], id being the student's user id
+ *  - nodes: [{tutor, name, group, people?, id?, active?, visits?, seconds?, last?, profileurl?, postsurl?}], id being
+ *    the student's user id; active, visits, seconds and last are per-week series (last holds timestamps, 0 for none)
  *  - replies: [[fromnode, tonode, weekindex, count]]
  *
  * @package    report_forumsna
@@ -37,7 +40,7 @@ namespace report_forumsna\local;
  */
 final class network_builder {
     /** @var int Version of the JSON contract. */
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     /** @var int Number of distinct group colours (validated for colour-blind safety); later groups share the "other" colour. */
     public const GROUP_SLOTS = 3;
@@ -53,6 +56,8 @@ final class network_builder {
      * @param array $groups Groups: [{name, slot}].
      * @param week_range $range The week window.
      * @param thresholds $thresholds The flagging rule.
+     * @param array|null $visits Course visits per student per week, from {@see course_data::get_visits()}
+     *                           (userid => {visits, seconds, last}), or null when unavailable.
      * @return array The network.
      */
     public static function build(
@@ -63,7 +68,8 @@ final class network_builder {
         ?array $activity,
         array $groups,
         week_range $range,
-        thresholds $thresholds
+        thresholds $thresholds,
+        ?array $visits = null
     ): array {
         $numweeks = $range->get_num_weeks();
         $students = self::sort_students($students, $groups);
@@ -96,6 +102,9 @@ final class network_builder {
             ];
             if ($activity !== null) {
                 $node['active'] = self::normalise_weeks($activity[$userid] ?? [], $numweeks);
+                foreach (['visits', 'seconds', 'last'] as $series) {
+                    $node[$series] = self::normalise_weeks($visits[$userid][$series] ?? [], $numweeks);
+                }
             }
             $index[$userid] = count($nodes);
             $nodes[] = $node;
@@ -133,6 +142,7 @@ final class network_builder {
             ],
             'thresholds' => $thresholds->to_array(),
             'activity' => $activity !== null,
+            'showlastaccess' => true,
             'groups' => array_values($groups),
             'nodes' => $nodes,
             'replies' => $rows,
@@ -140,13 +150,18 @@ final class network_builder {
     }
 
     /**
-     * Computes the network statistics up to (not including) a week.
+     * Computes the network statistics up to the end of a week (that week included).
+     *
+     * Per node: replies sent and received, peers connected (degree), active days, course visits and
+     * seconds in the course over the activity window (recent, visitsrecent, secondsrecent) and since
+     * the start (total, visits, seconds), the latest access (a timestamp, 0 for none) and the flag.
      *
      * @param array $network The network from {@see self::build()}.
-     * @param int $uptoweek Show activity up to this week, 1-based.
-     * @return array {edges: [[a, b, weight, atob, btoa]], pernode: [{sent, received, degree, recent, total, flagged}],
-     *               connections: int, density: float, flagged: int}. Edges have a < b; weight is the number of
-     *               replies both ways, atob those from a to b and btoa those from b to a.
+     * @param int $uptoweek Show activity up to the end of this week, 1-based.
+     * @return array {edges: [[a, b, weight, atob, btoa]], pernode: [{sent, received, degree, recent, total, visitsrecent,
+     *               visits, secondsrecent, seconds, lastaccess, flagged}], connections: int, density: float,
+     *               flagged: int}. Edges have a < b; weight is the number of replies both ways, atob those from a
+     *               to b and btoa those from b to a.
      */
     public static function compute_stats(array $network, int $uptoweek): array {
         $nodes = $network['nodes'];
@@ -187,14 +202,29 @@ final class network_builder {
         $flaggedcount = 0;
         foreach ($nodes as $i => $node) {
             $active = $node['active'] ?? [];
+            $visits = $node['visits'] ?? [];
+            $seconds = $node['seconds'] ?? [];
+            $last = $node['last'] ?? [];
             $recent = 0;
             $total = 0;
+            $visitsrecent = 0;
+            $visitstotal = 0;
+            $secondsrecent = 0;
+            $secondstotal = 0;
+            $lastaccess = 0;
             for ($w = 0; $w < $f; $w++) {
                 $days = (int) ($active[$w] ?? 0);
+                $weekvisits = (int) ($visits[$w] ?? 0);
+                $weekseconds = (int) ($seconds[$w] ?? 0);
                 $total += $days;
+                $visitstotal += $weekvisits;
+                $secondstotal += $weekseconds;
                 if ($w >= $windowstart) {
                     $recent += $days;
+                    $visitsrecent += $weekvisits;
+                    $secondsrecent += $weekseconds;
                 }
+                $lastaccess = max($lastaccess, (int) ($last[$w] ?? 0));
             }
             $flagged = empty($node['tutor']) && (
                 $degree[$i] <= (int) $thresholds['connections'] ||
@@ -209,6 +239,11 @@ final class network_builder {
                 'degree' => $degree[$i],
                 'recent' => $recent,
                 'total' => $total,
+                'visitsrecent' => $visitsrecent,
+                'visits' => $visitstotal,
+                'secondsrecent' => $secondsrecent,
+                'seconds' => $secondstotal,
+                'lastaccess' => $lastaccess,
                 'flagged' => $flagged,
             ];
         }

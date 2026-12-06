@@ -210,6 +210,13 @@ Feature: Forum SNA report
     And I click on "Ada Adams" "button"
     Then I should see "Peers connected" in the "[data-region='detail']" "css_element"
     And I should see "Ada Adams" in the "[data-region='detail']" "css_element"
+    # Generated data leaves no course log for students: Ada has never visited the course.
+    And I should see "Last access to course" in the "[data-region='detail']" "css_element"
+    And I should see "Never" in the "[data-region='detail']" "css_element"
+    And I should see "Course visits (to week 3)" in the "[data-region='detail']" "css_element"
+    And I should see "Course visits (last 3 weeks)" in the "[data-region='detail']" "css_element"
+    And I should see "Time in course (to week 3)" in the "[data-region='detail']" "css_element"
+    And I should see "0 min" in the "[data-region='detail']" "css_element"
     When I click on "Colour by tutorial group" "checkbox"
     Then the field "Colour by tutorial group" matches value "0"
     When I click on "Show who replies to whom" "checkbox"

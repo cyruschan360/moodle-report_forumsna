@@ -36,9 +36,10 @@ final class network_builder_test extends \advanced_testcase {
      *
      * @param array|null $activity Active days per user, or null for no log data.
      * @param thresholds|null $thresholds Flagging rule.
+     * @param array|null $visits Course visits per user, as {@see course_data::get_visits()} returns them.
      * @return array
      */
-    private function fixture(?array $activity = [], ?thresholds $thresholds = null): array {
+    private function fixture(?array $activity = [], ?thresholds $thresholds = null, ?array $visits = null): array {
         $students = [
             ['id' => 4, 'name' => 'Dee', 'group' => 1],
             ['id' => 3, 'name' => 'Cy', 'group' => -1],
@@ -67,7 +68,8 @@ final class network_builder_test extends \advanced_testcase {
             $activity,
             $groups,
             new week_range(self::START, 4, 0, 4),
-            $thresholds ?? new thresholds(2, 2, 3)
+            $thresholds ?? new thresholds(2, 2, 3),
+            $visits
         );
     }
 
@@ -265,6 +267,50 @@ final class network_builder_test extends \advanced_testcase {
         $this->assertSame([0, 0, 4, 0], $network['nodes'][1]['active']);
         $this->assertSame([0, 0, 0, 0], $network['nodes'][2]['active']);
         $this->assertArrayNotHasKey('active', $network['nodes'][0]);
+    }
+
+    /**
+     * Visit, time and last access series are padded like active days, only come with log data,
+     * and are summed up to the week shown and over the activity window before it.
+     */
+    public function test_visits(): void {
+        $visits = [
+            1 => ['visits' => [0 => 2, 1 => 1, 3 => 4], 'seconds' => [0 => 600, 1 => 60, 3 => 900],
+                'last' => [0 => self::START + 100, 1 => self::START + WEEKSECS + 100, 3 => self::START + 3 * WEEKSECS + 100]],
+            2 => ['visits' => [2 => 1], 'seconds' => [2 => 0], 'last' => [2 => self::START + 2 * WEEKSECS]],
+            99 => ['visits' => [0 => 5], 'seconds' => [0 => 5], 'last' => [0 => self::START]], // Not in the network.
+        ];
+        $network = $this->fixture([], new thresholds(2, 2, 2), $visits);
+        $this->assertSame([2, 1, 0, 4], $network['nodes'][1]['visits']);
+        $this->assertSame([600, 60, 0, 900], $network['nodes'][1]['seconds']);
+        $this->assertSame([0, 0, 0, 0], $network['nodes'][4]['last']);
+        $this->assertArrayNotHasKey('visits', $network['nodes'][0]);
+        $this->assertTrue($network['showlastaccess']);
+
+        // Up to week 3, with a window of two weeks (weeks 2 and 3).
+        $stats = network_builder::compute_stats($network, 3);
+        $pernode = $stats['pernode'];
+        $this->assertSame([0, 3, 1, 0, 0], array_column($pernode, 'visits'));
+        $this->assertSame([0, 1, 1, 0, 0], array_column($pernode, 'visitsrecent'));
+        $this->assertSame([0, 660, 0, 0, 0], array_column($pernode, 'seconds'));
+        $this->assertSame([0, 60, 0, 0, 0], array_column($pernode, 'secondsrecent'));
+        $this->assertSame([0, self::START + WEEKSECS + 100, self::START + 2 * WEEKSECS, 0, 0],
+            array_column($pernode, 'lastaccess'));
+
+        // Up to week 4, last access moves on; a window of three weeks starts at week 2.
+        $network['thresholds']['window'] = 3;
+        $pernode = network_builder::compute_stats($network, 4)['pernode'];
+        $this->assertSame(self::START + 3 * WEEKSECS + 100, $pernode[1]['lastaccess']);
+        $this->assertSame(7, $pernode[1]['visits']);
+        $this->assertSame(5, $pernode[1]['visitsrecent']);
+        $this->assertSame(960, $pernode[1]['secondsrecent']);
+
+        // Without log data there are no series, and every figure is 0.
+        $network = $this->fixture(null, null, $visits);
+        $this->assertArrayNotHasKey('visits', $network['nodes'][1]);
+        $pernode = network_builder::compute_stats($network, 4)['pernode'];
+        $this->assertSame([0, 0, 0, 0, 0], array_column($pernode, 'visits'));
+        $this->assertSame([0, 0, 0, 0, 0], array_column($pernode, 'lastaccess'));
     }
 
     /**

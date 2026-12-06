@@ -66,6 +66,24 @@ if ($ADMIN->fulltree) {
         array_combine(range(1, 8), range(1, 8))
     ));
 
+    // Course visits and time in the course.
+    $settings->add(new admin_setting_heading(
+        'report_forumsna/visits',
+        get_string('settingsvisits', 'report_forumsna'),
+        get_string('settingsvisits_desc', 'report_forumsna')
+    ));
+    $gapchoices = [];
+    foreach ([5, 10, 15, 20, 30, 45, 60, 90, 120] as $minutes) {
+        $gapchoices[$minutes * MINSECS] = format_time($minutes * MINSECS);
+    }
+    $settings->add(new admin_setting_configselect(
+        'report_forumsna/visitgap',
+        get_string('visitgap', 'report_forumsna'),
+        get_string('visitgap_desc', 'report_forumsna'),
+        30 * MINSECS,
+        $gapchoices
+    ));
+
     // Performance and display.
     $settings->add(new admin_setting_heading(
         'report_forumsna/display',

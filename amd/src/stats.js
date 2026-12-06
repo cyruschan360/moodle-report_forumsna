@@ -25,10 +25,14 @@
  */
 
 /**
- * Computes the statistics up to (not including) a week.
+ * Computes the statistics up to the end of a week (that week included).
+ *
+ * Per node: replies sent and received, peers connected (degree), active days, course visits and
+ * seconds in the course over the activity window (recent, visitsrecent, secondsrecent) and since
+ * the start (total, visits, seconds), the latest access (a timestamp, 0 for none) and the flag.
  *
  * @param {Object} network The network from the server.
- * @param {number} upToWeek Show activity up to this week, 1-based.
+ * @param {number} upToWeek Show activity up to the end of this week, 1-based.
  * @returns {{edges: Array<Array<number>>, pernode: Array<Object>, connections: number, density: number, flagged: number}}
  *     Edges are [a, b, weight, aToB, bToA] with a < b: replies both ways, from a to b, and from b to a.
  */
@@ -69,14 +73,29 @@ export const computeStats = (network, upToWeek) => {
     let flaggedCount = 0;
     const pernode = nodes.map((node, i) => {
         const active = node.active || [];
+        const visits = node.visits || [];
+        const seconds = node.seconds || [];
+        const last = node.last || [];
         let recent = 0;
         let total = 0;
+        let visitsRecent = 0;
+        let visitsTotal = 0;
+        let secondsRecent = 0;
+        let secondsTotal = 0;
+        let lastAccess = 0;
         for (let w = 0; w < f; w++) {
             const days = active[w] || 0;
+            const weekVisits = visits[w] || 0;
+            const weekSeconds = seconds[w] || 0;
             total += days;
+            visitsTotal += weekVisits;
+            secondsTotal += weekSeconds;
             if (w >= windowStart) {
                 recent += days;
+                visitsRecent += weekVisits;
+                secondsRecent += weekSeconds;
             }
+            lastAccess = Math.max(lastAccess, last[w] || 0);
         }
         const flagged = !node.tutor && (
             degree[i] <= thresholds.connections ||
@@ -85,7 +104,19 @@ export const computeStats = (network, upToWeek) => {
         if (flagged) {
             flaggedCount++;
         }
-        return {sent: sent[i], received: received[i], degree: degree[i], recent, total, flagged};
+        return {
+            sent: sent[i],
+            received: received[i],
+            degree: degree[i],
+            recent,
+            total,
+            visitsrecent: visitsRecent,
+            visits: visitsTotal,
+            secondsrecent: secondsRecent,
+            seconds: secondsTotal,
+            lastaccess: lastAccess,
+            flagged,
+        };
     });
 
     // Density in tenths of a percent, 2000E / n(n-1), rounded half up with integer maths (same as PHP).
