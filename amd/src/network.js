@@ -101,7 +101,7 @@ const searchable = (text) => String(text).normalize('NFD').replace(/[\u0300-\u03
  */
 const OTHER_STRINGS = {
     decsep: {key: 'decsep', component: 'langconfig'},
-    dateformat: {key: 'strftimedatetime', component: 'langconfig'},
+    dateformat: {key: 'strftimedatetimeshort', component: 'langconfig'},
     never: {key: 'never', component: 'moodle'},
 };
 
@@ -551,18 +551,20 @@ class Report {
         const hasactivity = !!network.activity && !node.tutor;
         if (hasactivity) {
             const minutes = Math.round((network.visitgap || 1800) / 60);
-            rows.push({label: fill(strings.activedaysto, {week}), value: s.total});
-            if (network.showlastaccess) {
-                rows.push({label: strings.lastaccesscourse, value: await this.lastAccess(s.lastaccess),
-                    help: strings.lastaccess_help});
-            }
+            // Values longer than a number (a duration, a date) go on a line of their own, under
+            // their label, so that they leave the other labels room in the narrow card.
             rows.push(
+                {label: fill(strings.activedaysto, {week}), value: s.total},
                 {label: fill(strings.visitsto, {week}), value: s.visits, help: fill(strings.visits_help, {minutes})},
                 {label: fill(strings.visitsrecent, {window: network.thresholds.window}), value: s.visitsrecent,
                     help: fill(strings.visits_help, {minutes})},
                 {label: fill(strings.timeto, {week}), value: this.duration(s.seconds),
-                    help: fill(strings.timeincourse_help, {minutes})},
+                    help: fill(strings.timeincourse_help, {minutes}), wide: true},
             );
+            if (network.showlastaccess) {
+                rows.push({label: strings.lastaccesscourse, value: await this.lastAccess(s.lastaccess),
+                    help: strings.lastaccess_help, wide: true});
+            }
         }
         const max = Math.max(1, ...active);
         const offset = network.weeks.offset;

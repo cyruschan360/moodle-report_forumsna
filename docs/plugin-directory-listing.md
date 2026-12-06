@@ -39,11 +39,12 @@ Forum SNA is a course report that applies social network analysis (SNA) to a cou
 - Node size grows with the number of peers a student is connected to. Nodes can be coloured by tutorial group.
 - Headline figures: connections (pairs of people who have exchanged replies), network density (connected pairs out of all possible pairs), and students flagged.
 - A week slider, with a play button, replays the course from its start date. Nodes keep their place while edges appear, so changes over time are easy to follow.
-- Selecting a student shows their replies posted and received, peers connected, bridging score, active days, a weekly activity sparkline, and links to their profile and forum posts.
+- Selecting a student shows their replies posted and received, peers connected, bridging score, active days, course visits, time in the course, last access to the course, a weekly activity sparkline, and links to their profile and forum posts.
+- Course visits and time in the course are estimated from the course log, like active days: a pause of more than 30 minutes between two actions (a setting) ends a visit.
 - *Bridging* is each student's betweenness centrality among the students: the share of shortest reply paths between other students that pass through them. It finds students who link others together.
 - A switch adds arrows showing who replies to whom.
 - A **Find a student** field rings the people whose name matches what you type, in the diagram and the table.
-- The table can be downloaded in any data format the site offers (CSV, Excel, ODS and more), for the week on the slider.
+- The table can be downloaded in any data format the site offers (CSV, Excel, ODS and more), for the week on the slider. The download adds each student's last access, course visits and time in the course.
 
 **For programme leaders: the category overview**
 
@@ -93,6 +94,7 @@ Site administrators set the three numbers. Active days come from an internal log
 - No external requests, CDNs or tracking. An optional credit link below the report can be turned off.
 - Each view and download is logged, as *Forum SNA report viewed*, *Forum SNA report downloaded* or *Forum SNA category overview viewed*.
 - Downloads defuse names that start like a spreadsheet formula.
+- Last access follows Moodle's hidden user fields: when *Last access* is hidden, only people with `moodle/course:viewhiddenuserfields` see it, as on the Participants page.
 
 **Documentation and support**
 
@@ -111,8 +113,8 @@ Upload these from `docs/screenshots/`, in this order, so the network comes first
 | # | File | Caption | Alt text |
 |---|---|---|---|
 | 1 | `forum-network.png` | The forum network of a course, coloured by tutorial group, with flagged students in red. | Forum SNA report: a search field and two switches above a network diagram of 24 students around a Tutor node, coloured by tutorial group, with five flagged students in red, and the headline figures beside it. |
-| 2 | `student-detail.png` | Selecting a student shows their replies, peer connections, bridging score and weekly active days. | A flagged student selected in the network, with a detail card listing replies posted and received, peers connected, bridging, active days and a weekly sparkline that stops after week 9. |
-| 3 | `reply-arrows.png` | Arrows show who replies to whom. This student links the tutorial groups. | The network with arrows on its lines, and a selected student whose highlighted replies reach every tutorial group, with a bridging score of 13% in the detail card. |
+| 2 | `student-detail.png` | Selecting a student shows their replies, peer connections, bridging score, active days, course visits, time in the course and last access. | A flagged student selected in the network, with a detail card listing replies posted and received, peers connected, bridging, active days, course visits, time in the course, a last access in mid-November, and a weekly sparkline that stops after week 9. |
+| 3 | `reply-arrows.png` | Arrows show who replies to whom. This student links the tutorial groups. | The network with arrows on its lines, and a selected student whose highlighted replies reach every tutorial group, with a bridging score of 12% in the detail card. |
 | 4 | `find-student.png` | Find a student: type part of a name to ring them in the diagram. | The search field holds "keiko"; Keiko Tanaka is ringed and labelled in the diagram, the lines to and from that node stay clear, and everyone else is faded. |
 | 5 | `early-weeks.png` | The week slider replays the course: here, the network at week 6. | The same network at week 6, with fewer connections and three students flagged instead of five. |
 | 6 | `table.png` | The same information as an accessible table, ready to download. | A table listing each student's group, replies posted and received, peers connected, bridging, active days and check-in status, with a download form below it. |
@@ -121,6 +123,19 @@ Upload these from `docs/screenshots/`, in this order, so the network comes first
 | 9 | `dark-mode.png` | The report in dark mode, on themes that support it. | The Forum SNA report in dark mode, with its dark-mode palette. |
 
 All are PNG files, about 2,000 pixels wide.
+
+## Release notes for 1.1.0
+
+For Moodle 4.5 to 5.3.
+
+- The detail card shows each student's course visits, time in the course and last access to the course, following the week slider.
+- Downloads add the same figures: last access, course visits and time in the course in minutes.
+- Visits and time are estimated from the course log. A new setting, *A visit ends after*, sets the pause that ends a visit (30 minutes by default).
+- Last access follows Moodle's hidden user fields.
+- The dates on the week slider are always in the viewer's own time zone.
+- The statistics were checked against an independent reference on 1,500 random networks.
+
+Upgrading from 1.0.0 adds the new setting and rebuilds cached networks. See `CHANGES.md` for everything in this release.
 
 ## Release notes for 1.0.0
 
@@ -139,10 +154,10 @@ Upgrading from 0.2.0 creates the plugin's first database table, for summary subs
 ## Before submitting
 
 - **Plugin page.** Publish <https://gigantic.work/plugins/forum-sna/> first: the Documentation URL and the README link to it.
-- **Release ZIP.** Tag the release on `master` (for example `v1.0.0`), then build the ZIP from the tag. The ZIP must hold one top folder named `forumsna`, which the command below creates. `.gitattributes` leaves out `.github` and `docs`.
+- **Release ZIP.** Tag the release on `master` (for example `v1.1.0`), then build the ZIP from the tag. The ZIP must hold one top folder named `forumsna`, which the command below creates. `.gitattributes` leaves out `.github` and `docs`.
 
   ```bash
-  git archive --format=zip --prefix=forumsna/ -o report_forumsna_v1.0.0.zip v1.0.0
+  git archive --format=zip --prefix=forumsna/ -o report_forumsna_v1.1.0.zip v1.1.0
   ```
 
   Attach the same ZIP to a GitHub release, so the README's *releases page* link has something to offer.

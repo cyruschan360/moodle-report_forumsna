@@ -4,7 +4,7 @@
 
 ### Features
 
-- **Course access in the detail card.** For each student, the card now shows their **last access to the course**, their **course visits** (up to the week shown, and over the activity window) and their **time in the course**, all following the week slider. Hovering over a figure's name explains how it is worked out.
+- **Course access in the detail card.** For each student, the card now shows their **last access to the course**, their **course visits** (up to the week shown, and over the activity window) and their **time in the course**, all following the week slider. Hovering over a figure's name explains how it is worked out. Time in the course and last access (in the short date format of your language) sit on a line of their own under their label, so the card's other labels keep their room.
 - **The same figures in downloads:** last access (`YYYY-MM-DD HH:MM`, in the viewer's time zone), course visits and time in the course in minutes, over the activity window and in total.
 - Visits and time are estimated from the course log, like active days: a pause of more than 30 minutes between two actions ends a visit, and time adds up the pauses within visits. New setting **A visit ends after** (`visitgap`).
 - Last access follows Moodle's hidden user fields: when *Last access* is hidden, only people with `moodle/course:viewhiddenuserfields` see it, as on the Participants page.
@@ -23,9 +23,15 @@
 
 - From 1.0.0, the upgrade adds the new setting. Cached networks are rebuilt, because their format changed (version 3).
 
+### Documentation
+
+- The screenshots of the report are retaken from the same demo course, so that the detail card shows the new figures. The category overview and the weekly summary keep their screenshots: their figures are unchanged.
+- The README, and the text and release notes for the Moodle plugins directory, describe the new figures.
+
 ### Development
 
 - The network's JSON contract is version 3: student nodes carry per-week `visits`, `seconds` and `last` series, and the network carries `showlastaccess` and `visitgap`. `computeStats()` in `amd/src/stats.js` mirrors the new per-node figures.
+- The `report_forumsna/detail` template's rows take an optional `help` (shown as a tooltip on the label) and `wide` (the value goes on a line of its own).
 - `course_data::get_visits()` aggregates visits in the database with `LAG()`, which every database Moodle 4.5 and later supports.
 - New PHPUnit tests for visits split at the gap, week attribution, the download columns and rounding, the cache key, hidden last access and week labels per time zone.
 

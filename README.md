@@ -58,9 +58,9 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
   - peers connected;
   - their *bridging* score: how much they link other students together (see [How the network is built](#how-the-network-is-built));
   - active days;
-  - when they last accessed the course;
   - how many times they visited the course: up to the week shown, and over the activity window;
   - about how long they spent in the course (see [Course visits and time in the course](#course-visits-and-time-in-the-course));
+  - when they last accessed the course;
   - a weekly activity sparkline;
   - links to their profile and forum posts.
 
@@ -78,7 +78,7 @@ Forum SNA (`report_forumsna`) is a course report plugin. It draws a course's for
 
 | Select a student | Replay the early weeks |
 |---|---|
-| ![A flagged student selected, with the detail card showing their replies, peers, bridging score and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and fewer students flagged](docs/screenshots/early-weeks.png) |
+| ![A flagged student selected, with the detail card showing their replies, peers, bridging score, active days, course visits, time in the course, last access and weekly active days](docs/screenshots/student-detail.png) | ![The network at week 6, with fewer connections and fewer students flagged](docs/screenshots/early-weeks.png) |
 | **Find a student** | **Show who replies to whom** |
 | ![A search for "keiko" rings Keiko Tanaka in the diagram and fades everyone else](docs/screenshots/find-student.png) | ![Arrows on the replies of a selected student who links the tutorial groups](docs/screenshots/reply-arrows.png) |
 
@@ -314,7 +314,7 @@ Moodle doesn't record how long people spend in a course, so the report works it 
 - **Course visits** are runs of actions with no pause longer than *A visit ends after* (30 minutes by default) between them. A longer pause starts a new visit. A visit counts in the week it starts.
 - **Time in the course** adds up the pauses between consecutive actions within each visit. A visit with a single action adds no time, and time spent reading a page before leaving isn't seen, so the estimate errs on the low side. Each pause counts in the week of the action that ends it.
 
-Visits and time are given up to the week shown, and over the activity window (the last three weeks by default). In downloads, time is in whole minutes, rounded half up, and last access is written as `YYYY-MM-DD HH:MM` in your time zone, so it sorts as text.
+Visits and time are given up to the week shown, and over the activity window (the last three weeks by default). The detail card shows last access in your language's short date and time format. In downloads, time is in whole minutes, rounded half up, and last access is written as `YYYY-MM-DD HH:MM` in your time zone, so it sorts as text.
 
 
 The [methodology guide](https://gigantic.work/tutorials/moodle-learning-analytics-forum-network/) explains the measures and how to act on them.
