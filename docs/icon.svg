@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Forum SNA icon</title>
+  <desc id="desc">A white speech bubble containing a coloured social network graph and an isolated red dashed node, on a Moodle blue background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1874c9"/>
+      <stop offset="52%" stop-color="#0f5ca8"/>
+      <stop offset="100%" stop-color="#0a3f75"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="22%" cy="18%" r="72%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bubbleFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f6f9fc"/>
+    </linearGradient>
+    <filter id="bubbleShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#062547" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed background for square, rounded-square, or circular masks -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#sheen)"/>
+
+  <!-- Forum speech bubble with C1-smooth tail transition -->
+  <path d="M 138 86 H 374
+           C 410.45 86 440 115.55 440 152
+           V 298
+           C 440 334.45 410.45 364 374 364
+           H 194
+           C 170 364 146 392 120 411
+           C 108 420 94 412 99 398
+           C 105 381 112 363 97.37 350.01
+           A 66 66 0 0 1 72 298
+           V 152
+           C 72 115.55 101.55 86 138 86 Z"
+        fill="url(#bubbleFill)" filter="url(#bubbleShadow)"/>
+
+  <!-- Reply edges (thickness varies with reply frequency) -->
+  <g stroke="#9aa3ad" stroke-linecap="round">
+    <!-- Tutor to students -->
+    <line x1="216" y1="232" x2="152" y2="162" stroke-width="10"/>
+    <line x1="216" y1="232" x2="142" y2="278" stroke-width="9"/>
+    <line x1="216" y1="232" x2="268" y2="160" stroke-width="10"/>
+    <line x1="216" y1="232" x2="256" y2="304" stroke-width="7"/>
+    <!-- Peer-to-peer edges -->
+    <line x1="152" y1="162" x2="142" y2="278" stroke-width="7"/>
+    <line x1="152" y1="162" x2="268" y2="160" stroke-width="8"/>
+    <line x1="142" y1="278" x2="256" y2="304" stroke-width="7"/>
+    <line x1="268" y1="160" x2="256" y2="304" stroke-width="6"/>
+  </g>
+
+  <!-- Active cluster nodes with crisp white separation halo -->
+  <g stroke="#fafcfe" stroke-width="7">
+    <!-- Tutorial C (Amber) -->
+    <circle cx="152" cy="162" r="23" fill="#f2a600"/>
+    <!-- Tutorial B (Teal) -->
+    <circle cx="142" cy="278" r="23" fill="#00b894"/>
+    <!-- Tutorial A (Blue) -->
+    <circle cx="268" cy="160" r="24" fill="#257de0"/>
+    <!-- Other / peer (Slate) -->
+    <circle cx="256" cy="304" r="19" fill="#5f6670"/>
+    <!-- Tutor (Charcoal) -->
+    <circle cx="216" cy="232" r="29" fill="#1d2125"/>
+  </g>
+
+  <!-- Flagged "Check in" isolated student node with 8 even dashes (2*pi*36/8 = 28.2743) -->
+  <g>
+    <circle cx="352" cy="224" r="36" fill="none" stroke="#ca3120" stroke-width="7"
+            stroke-linecap="round" stroke-dasharray="10.27 18" transform="rotate(-11.25 352 224)"/>
+    <circle cx="352" cy="224" r="22" fill="#ca3120"/>
+  </g>
+</svg>

@@ -9,6 +9,7 @@ Text, links and screenshots to paste into the plugin's page on [moodle.org/plugi
 | Plugin name | Forum SNA |
 | Component | `report_forumsna` |
 | Plugin type | Reports (`report`) |
+| Icon | `docs/icon.png` (512 × 512 px PNG; vector source `docs/icon.svg`) |
 | Short description | See [below](#short-description) |
 | Documentation URL | https://gigantic.work/plugins/forum-sna/ |
 | Website URL (if the form has one) | https://gigantic.work/plugins/forum-sna/ |
@@ -22,7 +23,7 @@ Tags: `social network analysis`, `SNA`, `learning analytics`, `forum`, `student 
 
 ## Short description
 
-Social network analysis of course forums. Shows who replies to whom, and flags students with few peer connections or few recent active days, so tutors can check in early. With downloads, a category overview and weekly summaries.
+Visualise who replies to whom in course forums as an interactive social network, flagging isolated or quiet students so tutors can check in early. Includes week-by-week replay, downloadable tables, a category overview and weekly summaries.
 
 ## Full description
 
